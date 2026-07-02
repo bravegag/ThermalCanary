@@ -366,13 +366,20 @@ class ThermalCanary(QWidget):
         self._gear_btn.raise_()
         self._close_btn.raise_()
 
+    def _sidebar_width(self) -> int:
+        """Half the window's width, never narrower than the historical fixed
+        default — keeps settings controls (monitor combo, color swatches)
+        from clipping on short/narrow panel monitors."""
+        return max(SIDEBAR_W, self.width() // 2)
+
     def _open_settings(self):
         self._sidebar_open = True
         self._sidebar.show()
         self._restack_overlay()
         self._anim.stop()
         self._anim.setStartValue(self._sidebar.geometry())
-        self._anim.setEndValue(QRect(self.width() - SIDEBAR_W, 0, SIDEBAR_W, self.height()))
+        w = self._sidebar_width()
+        self._anim.setEndValue(QRect(self.width() - w, 0, w, self.height()))
         self._anim.start()
 
     def _close_settings(self):
@@ -420,7 +427,8 @@ class ThermalCanary(QWidget):
         self._gear_btn.move(self.width() - 84, 8)
         self._close_btn.move(self.width() - 44, 8)
         if self._sidebar_open:
-            self._sidebar.setGeometry(self.width() - SIDEBAR_W, 0, SIDEBAR_W, self.height())
+            w = self._sidebar_width()
+            self._sidebar.setGeometry(self.width() - w, 0, w, self.height())
         else:
             self._sidebar.setGeometry(self.width(), 0, 0, self.height())
 
@@ -620,6 +628,15 @@ def main():
         try:
             from thermalcanary._setup import main as _do_setup
             _do_setup()
+        except Exception:  # nosec B110
+            pass
+    else:
+        # Desktop entry already exists — still refresh the AppImage stable
+        # symlink on every launch so a rebuilt/renamed/moved image keeps its
+        # autostart/app-grid entries working without re-running setup.
+        try:
+            from thermalcanary._setup import sync_appimage_link
+            sync_appimage_link()
         except Exception:  # nosec B110
             pass
 

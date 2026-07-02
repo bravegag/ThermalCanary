@@ -1,0 +1,43 @@
+name: Release AppImage
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libxcb-cursor0 libxcb-xinerama0 libegl1 libgl1 \
+            libglib2.0-0 libdbus-1-3 fuse libfuse2 zsync
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Install Python dependencies (incl. pyinstaller)
+        run: uv sync --extra dev
+
+      - name: Build AppImage
+        run: scripts/build-appimage
+        env:
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(uv run python -c "from thermalcanary import __version__; print(__version__)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: v${{ steps.version.outputs.version }}
+          files: |
+            release/ThermalCanary-${{ steps.version.outputs.version }}.AppImage
+            release/ThermalCanary-${{ steps.version.outputs.version }}.AppImage.zsync

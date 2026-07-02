@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Build the Thermal Canary AppImage for Linux.
+#
+# Usage:
+#   scripts/build-appimage               # full pipeline: tests + AppImage
+#   scripts/build-appimage --skip-tests  # AppImage only (faster iteration)
+#
+# Update mechanism: the AppImage is built with an embedded "update
+# information" string pointing at GitHub Releases zsync metadata
+# (gh-releases-zsync). Generic tools already installed on many distros
+# (AppImageLauncher, AppImageUpdate) can self-update the file with zero
+# code on our side, as long as a matching *.AppImage.zsync file is
+# published alongside each release (this script generates it via `zsync`
+# when available).
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+SKIP_TESTS=false
+for arg in "$@"; do
+    [[ "$arg" == "--skip-tests" ]] && SKIP_TESTS=true
+done
+
+# ── Dependencies ────────────────────────────────────────────────────────────
+echo "→ Syncing dependencies..."
+uv sync --extra dev --quiet
+
+# ── appimagetool ────────────────────────────────────────────────────────────
+APPIMAGETOOL="$ROOT/scripts/appimagetool-x86_64.AppImage"
+if ! command -v appimagetool &>/dev/null && [[ ! -f "$APPIMAGETOOL" ]]; then
+    echo "→ Downloading appimagetool..."
+    curl -fsSL -o "$APPIMAGETOOL" \
+        "https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage"
+    chmod +x "$APPIMAGETOOL"
+fi
+APPIMAGETOOL_CMD="${APPIMAGETOOL}"
+command -v appimagetool &>/dev/null && APPIMAGETOOL_CMD="appimagetool"
+
+# ── Tests ───────────────────────────────────────────────────────────────────
+if [[ "$SKIP_TESTS" == "false" ]]; then
+    echo "=== Running tests ==="
+    uv run pytest tests/ -v
+    echo ""
+fi
+
+# ── Build ───────────────────────────────────────────────────────────────────
+VERSION=$(uv run python -c "from thermalcanary import __version__; print(__version__)")
+DIST_DIR="dist/thermalcanary"
+RELEASE_DIR="release"
+OUT="$RELEASE_DIR/ThermalCanary-${VERSION}.AppImage"
+mkdir -p "$RELEASE_DIR"
+
+echo "=== Thermal Canary Build ==="
+echo "Version: $VERSION"
+
+uv run pyinstaller \
+    --onedir \
+    --strip \
+    --name thermalcanary \
+    --add-data "thermalcanary/assets:thermalcanary/assets" \
+    --collect-submodules thermalcanary \
+    --noconfirm \
+    thermalcanary/__main__.py
+
+cp thermalcanary/assets/icon.png "$DIST_DIR/thermalcanary.png"
+cat > "$DIST_DIR/thermalcanary.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Thermal Canary
+Icon=thermalcanary
+Exec=thermalcanary
+Categories=Utility;System;Monitor;
+EOF
+cat > "$DIST_DIR/AppRun" <<'EOF'
+#!/bin/bash
+HERE="$(dirname "$(readlink -f "${0}")")"
+exec "$HERE/thermalcanary" "$@"
+EOF
+chmod +x "$DIST_DIR/AppRun"
+
+# Update information embedded in the AppImage header. Any tool that reads it
+# (AppImageLauncher, AppImageUpdate) can find newer releases and zsync-delta
+# update the file without any code from us.
+UPDATE_INFO="gh-releases-zsync|ibasaw|thermalcanary|latest|ThermalCanary-*.AppImage.zsync"
+
+ARCH=x86_64 "$APPIMAGETOOL_CMD" -u "$UPDATE_INFO" "$DIST_DIR" "$OUT"
+echo ""
+echo "Built: $OUT"
+
+# appimagetool's bundled zsyncmake writes the .zsync next to the CURRENT
+# DIRECTORY, not next to $OUT — relocate it into release/ alongside the image.
+ZSYNC_NAME="$(basename "$OUT").zsync"
+if [[ -f "$ZSYNC_NAME" ]]; then
+    mv "$ZSYNC_NAME" "${OUT}.zsync"
+    echo "Built: ${OUT}.zsync"
+else
+    echo "NOTE: no .zsync produced — zsyncmake unavailable to appimagetool." \
+         "Install the 'zsync' package for delta-update support."
+fi

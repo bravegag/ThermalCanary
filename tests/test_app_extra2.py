@@ -158,7 +158,8 @@ def test_resize_event_moves_buttons(mocker):
 
 
 def test_resize_event_updates_sidebar_geometry_when_open(mocker):
-    from thermalcanary.app import SIDEBAR_W
+    # Sidebar occupies half the window width (never narrower than SIDEBAR_W)
+    # so settings controls don't clip on narrow/short panel monitors.
     tc = _bare_tc()
     tc._gear_btn = MagicMock()
     tc._close_btn = MagicMock()
@@ -170,7 +171,24 @@ def test_resize_event_updates_sidebar_geometry_when_open(mocker):
 
     tc.resizeEvent(MagicMock())
 
-    tc._sidebar.setGeometry.assert_called_once_with(1920 - SIDEBAR_W, 0, SIDEBAR_W, 1080)
+    half = 1920 // 2
+    tc._sidebar.setGeometry.assert_called_once_with(1920 - half, 0, half, 1080)
+
+
+def test_resize_event_sidebar_never_narrower_than_fixed_floor(mocker):
+    from thermalcanary.app import SIDEBAR_W
+    tc = _bare_tc()
+    tc._gear_btn = MagicMock()
+    tc._close_btn = MagicMock()
+    tc._sidebar = MagicMock()
+    tc._sidebar_open = True
+    mocker.patch.object(tc, 'width', return_value=400)  # half (200) < SIDEBAR_W
+    mocker.patch.object(tc, 'height', return_value=1080)
+    mocker.patch.object(QWidget, 'resizeEvent')
+
+    tc.resizeEvent(MagicMock())
+
+    tc._sidebar.setGeometry.assert_called_once_with(400 - SIDEBAR_W, 0, SIDEBAR_W, 1080)
 
 
 def test_resize_event_collapses_sidebar_when_closed(mocker):

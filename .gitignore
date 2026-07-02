@@ -6,12 +6,15 @@ __pycache__/
 .idea/
 *.swp
 CLAUDE.md
-scripts/
+scripts/*
+!scripts/build-appimage
 .serena/
 .coverage
 htmlcov/
 dist/
 build/
+release/
+*.spec
 *.egg-info/
 mutants/
 pyproject.toml.mutmut_tmp
