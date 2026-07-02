@@ -275,6 +275,40 @@ def test_open_sensor_select_creates_dialog(qtbot, tmp_config, mocker):
 
 
 # ---------------------------------------------------------------------------
+# Sensors section buttons — must actually be wired into the sidebar UI, not
+# just reachable by calling the handler directly (regression: d78aa1b dropped
+# this section's buttons while keeping the handlers, orphaning the feature).
+# ---------------------------------------------------------------------------
+
+def test_sensor_sources_button_wired_to_handler(qtbot, tmp_config, mocker):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QPushButton
+    # Patch on the CLASS before construction: the button's clicked.connect()
+    # captures self._open_sensor_select as a bound method at _build_ui() time,
+    # so patching the instance attribute afterwards would not intercept the
+    # click — it would still run the real method and block on a real dialog.
+    handler = mocker.patch.object(SettingsSidebar, '_open_sensor_select')
+    sb = _make_sidebar(qtbot, tmp_config, mocker)
+
+    btn = next(b for b in sb.findChildren(QPushButton) if b.text() == 'Sensor Sources...')
+    qtbot.mouseClick(btn, Qt.MouseButton.LeftButton)
+
+    handler.assert_called_once()
+
+
+def test_redetect_gpu_button_wired_to_handler(qtbot, tmp_config, mocker):
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtWidgets import QPushButton
+    handler = mocker.patch.object(SettingsSidebar, '_reset_gpu_detection')
+    sb = _make_sidebar(qtbot, tmp_config, mocker)
+
+    btn = next(b for b in sb.findChildren(QPushButton) if b.text() == 'Re-detect GPU')
+    qtbot.mouseClick(btn, Qt.MouseButton.LeftButton)
+
+    handler.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
 # ColorButton._pick (lines 27-30)
 # ---------------------------------------------------------------------------
 

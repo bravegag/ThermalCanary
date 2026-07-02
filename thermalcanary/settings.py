@@ -207,6 +207,24 @@ class SettingsSidebar(QWidget):
             self._color_btns[key] = btn
             form.addRow(label, btn)
 
+        # Sensors
+        self._section(form, 'Sensors')
+        sensor_btn = QPushButton('Sensor Sources...')
+        sensor_btn.setStyleSheet(
+            'QPushButton { background:#252040; border:1px solid #443e70; '
+            'border-radius:4px; padding:4px 8px; color:#aaa; font-size:11px; }'
+            'QPushButton:hover { background:#3d3870; color:#fff; }')
+        sensor_btn.clicked.connect(self._open_sensor_select)
+        form.addRow('Sources', sensor_btn)
+
+        reset_gpu_btn = QPushButton('Re-detect GPU')
+        reset_gpu_btn.setStyleSheet(
+            'QPushButton { background:#252040; border:1px solid #443e70; '
+            'border-radius:4px; padding:4px 8px; color:#aaa; font-size:11px; }'
+            'QPushButton:hover { background:#3d3870; color:#fff; }')
+        reset_gpu_btn.clicked.connect(self._reset_gpu_detection)
+        form.addRow('GPU', reset_gpu_btn)
+
         outer.addLayout(form)
         outer.addStretch()
 

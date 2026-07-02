@@ -16,6 +16,21 @@ poll_ms: 1000
 # Rolling average window: number of samples averaged to smooth noisy sensors
 smooth_n: 5
 
+# GPU backend: auto (default), nvml (NVIDIA), amdgpu, or intel. Auto-detected
+# at startup; not currently exposed in the Settings sidebar — edit by hand.
+# gpu_backend: auto
+
+# NVIDIA device index (only used when gpu_backend is nvml/auto with an NVIDIA GPU).
+# gpu_index: 0
+
+# sysfs card name for AMD/Intel (e.g. card0, card1).
+# gpu_card: card0
+
+# CPU temperature source: "auto" or an explicit "chip/label" string (e.g.
+# "coretemp/Package id 0", "k10temp/Tctl") for boards with multiple thermal
+# zones. Not currently exposed in the Settings sidebar — edit by hand.
+# cpu_temp_source: auto
+
 # Colors — hex strings
 bg_color:    "#252040"   # window background
 inner_color: "#1e1a35"   # gauge inner circle
