@@ -4,6 +4,15 @@
 # Usage:
 #   scripts/build-appimage               # full pipeline: tests + AppImage
 #   scripts/build-appimage --skip-tests  # AppImage only (faster iteration)
+#   scripts/build-appimage --publish     # build, then create the GitHub Release
+#                                         # (requires `gh` installed + authenticated)
+#
+# --publish is the local equivalent of manually running the "Release AppImage"
+# GitHub Actions workflow_dispatch job: same tag naming (v<version>), same two
+# assets attached (.AppImage + .AppImage.zsync). It refuses to run against a
+# dirty tree, a non-main branch, a main that hasn't been pushed, or a version
+# that's already released, so it can't silently double-publish or publish
+# something GitHub doesn't have the source for.
 #
 # Update mechanism: the AppImage is built with an embedded "update
 # information" string pointing at GitHub Releases zsync metadata
@@ -18,9 +27,43 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 SKIP_TESTS=false
+PUBLISH=false
 for arg in "$@"; do
     [[ "$arg" == "--skip-tests" ]] && SKIP_TESTS=true
+    [[ "$arg" == "--publish" ]] && PUBLISH=true
 done
+
+# ── Publish preflight (fail fast, before spending minutes building) ─────────
+if [[ "$PUBLISH" == "true" ]]; then
+    echo "=== Publish preflight ==="
+
+    if ! command -v gh &>/dev/null; then
+        echo "ERROR: --publish requires the 'gh' CLI. Install it and run 'gh auth login' first." >&2
+        exit 1
+    fi
+    if ! gh auth status &>/dev/null; then
+        echo "ERROR: gh is not authenticated. Run 'gh auth login' first." >&2
+        exit 1
+    fi
+
+    if [[ -n "$(git status --porcelain)" ]]; then
+        echo "ERROR: working tree has uncommitted changes. Commit (and push) before publishing." >&2
+        exit 1
+    fi
+
+    CURRENT_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+    if [[ "$CURRENT_BRANCH" != "main" ]]; then
+        echo "ERROR: --publish must be run from 'main' (currently on '$CURRENT_BRANCH')." >&2
+        exit 1
+    fi
+
+    echo "→ Checking main is in sync with origin/main..."
+    git fetch origin main --quiet
+    if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
+        echo "ERROR: local main has diverged from origin/main. Push your commits first." >&2
+        exit 1
+    fi
+fi
 
 # ── Dependencies ────────────────────────────────────────────────────────────
 echo "→ Syncing dependencies..."
@@ -53,6 +96,11 @@ mkdir -p "$RELEASE_DIR"
 
 echo "=== Thermal Canary Build ==="
 echo "Version: $VERSION"
+
+if [[ "$PUBLISH" == "true" ]] && gh release view "v$VERSION" &>/dev/null; then
+    echo "ERROR: release v$VERSION already exists on GitHub. Bump __version__ before publishing again." >&2
+    exit 1
+fi
 
 uv run pyinstaller \
     --onedir \
@@ -97,4 +145,15 @@ if [[ -f "$ZSYNC_NAME" ]]; then
 else
     echo "NOTE: no .zsync produced — zsyncmake unavailable to appimagetool." \
          "Install the 'zsync' package for delta-update support."
+fi
+
+# ── Publish ─────────────────────────────────────────────────────────────────
+if [[ "$PUBLISH" == "true" ]]; then
+    echo ""
+    echo "=== Publishing v$VERSION to GitHub ==="
+    gh release create "v$VERSION" \
+        "$OUT" \
+        "${OUT}.zsync" \
+        --title "v$VERSION" \
+        --notes ""
 fi
