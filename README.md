@@ -25,6 +25,8 @@ Smooth 60fps animation, rolling average stabilisation, dynamic heat colors. Auto
 
 **One-command install** — `pipx install thermalcanary` and you're done.
 
+Want more than gauges? [Thermal Canary Pro](https://www.thermalcanary.com/) adds crash black-box recording, throttle detection, and in-game alerts.
+
 ### Dedicated monitoring screen setup
 
 Plug in a secondary screen (a stretched panel, a small IPS monitor, anything), select it in the Settings sidebar under **Monitor**, and click **Set as default**. Thermal Canary will always open on that screen at login — no configuration files to edit.  
@@ -32,6 +34,16 @@ Plug in a secondary screen (a stretched panel, a small IPS monitor, anything), s
 ![Thermal Canary preview](https://raw.githubusercontent.com/ibasaw/thermalcanary/main/screenshot.png)
 
 ![Thermal Canary with settings sidebar open](https://raw.githubusercontent.com/ibasaw/thermalcanary/main/screenshot-settings.png)
+
+## Thermal Canary Pro
+
+Free watches. Pro remembers, warns, and explains.
+
+<p align="center">
+  <a href="https://www.thermalcanary.com/">
+    <img src="https://img.shields.io/badge/Thermal%20Canary%20Pro-Get%20it%20now-orange?style=for-the-badge" alt="Get Thermal Canary Pro">
+  </a>
+</p>
 
 ## Gauges
 
@@ -189,3 +201,5 @@ pipx uninstall thermalcanary      # removes venv and entry point
 ## License
 
 MIT — see [LICENSE](LICENSE)
+
+Looking for more? [Thermal Canary Pro →](https://www.thermalcanary.com/)
