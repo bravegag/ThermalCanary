@@ -1,5 +1,5 @@
 """
-thermalcanary-setup — desktop integration for pipx / pip / AppImage installs.
+thermalcanary-setup, desktop integration for pipx / pip / AppImage installs.
 
 Creates:
   ~/.local/share/applications/thermalcanary.desktop
@@ -7,12 +7,12 @@ Creates:
   ~/.local/share/icons/hicolor/256x256/apps/thermalcanary.png
 
 When running as a packaged AppImage ($APPIMAGE set by the AppImage runtime),
-Exec= never points at the versioned image directly — each build ships a new
+Exec= never points at the versioned image directly, each build ships a new
 filename and users move images around, so a path captured at install-time
 would rot the moment the image is rebuilt, renamed, or relocated. Instead
 Exec= points at a STABLE symlink (~/.local/share/thermalcanary/ThermalCanary
 .AppImage) that sync_appimage_link() re-points at the current $APPIMAGE on
-every launch — a rebuilt/renamed/moved image self-heals without the user
+every launch, a rebuilt/renamed/moved image self-heals without the user
 re-running setup.
 """
 

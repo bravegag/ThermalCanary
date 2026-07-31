@@ -6,10 +6,10 @@ from thermalcanary.config import Config
 
 ANIM_FPS = 60
 
-# Thermal alert thresholds — Spec: docs/specs/core-monitoring.md#thermal-alerts
-TEMP_WARM = 60   # °C — orange
-TEMP_HOT  = 80   # °C — red
-TEMP_CRIT = 90   # °C — bright red + blink
+# Thermal alert thresholds, Spec: docs/specs/core-monitoring.md#thermal-alerts
+TEMP_WARM = 60   # °C, orange
+TEMP_HOT  = 80   # °C, red
+TEMP_CRIT = 90   # °C, bright red + blink
 
 
 

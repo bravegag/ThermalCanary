@@ -7,7 +7,7 @@ sdk-extensions:
 command: thermalcanary
 
 finish-args:
-  # Display — support both X11 (gamers default) and Wayland
+  # Display, support both X11 (gamers default) and Wayland
   - --share=ipc
   - --socket=fallback-x11
   - --socket=wayland
@@ -21,7 +21,7 @@ finish-args:
   # System-wide CPU and RAM stats (psutil)
   - --filesystem=/proc:ro
 
-  # NVIDIA device nodes — required by pynvml
+  # NVIDIA device nodes, required by pynvml
   - --device=all
 
   # Config persistence (~/.config/thermalcanary/config.yaml)
@@ -32,7 +32,7 @@ finish-args:
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=com.canonical.AppMenu.Registrar
 
-  # Force X11 backend (XWayland) — required for fullscreen multi-monitor placement
+  # Force X11 backend (XWayland), required for fullscreen multi-monitor placement
   # via Mutter's WM_NORMAL_HINTS; native Wayland does not support the screen-
   # migration sequence that ThermalCanary uses (showNormal → setScreen → setGeometry).
   - --env=QT_QPA_PLATFORM=xcb

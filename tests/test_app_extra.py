@@ -1,4 +1,4 @@
-"""Extra coverage tests for thermalcanary.app — paint events, gauge signals, config handler."""
+"""Extra coverage tests for thermalcanary.app, paint events, gauge signals, config handler."""
 import subprocess
 from unittest.mock import MagicMock
 
@@ -154,7 +154,7 @@ def test_on_reading_calls_push_reading_in_pro_mode(mocker, tmp_config):
 
 
 # ---------------------------------------------------------------------------
-# _on_config_changed — color keys
+# _on_config_changed, color keys
 # ---------------------------------------------------------------------------
 
 def test_on_config_changed_color_key_calls_update(mocker, tmp_config):
@@ -188,7 +188,7 @@ def test_on_config_changed_inner_color(mocker, tmp_config):
 
 
 # ---------------------------------------------------------------------------
-# _on_config_changed — smooth_n / poll_ms / cpu_temp_source
+# _on_config_changed, smooth_n / poll_ms / cpu_temp_source
 # ---------------------------------------------------------------------------
 
 def test_on_config_changed_smooth_n_invokes_worker(mocker, tmp_config):

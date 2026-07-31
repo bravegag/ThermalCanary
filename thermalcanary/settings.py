@@ -3,9 +3,11 @@ from PyQt6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
                               QFrame, QColorDialog, QSizePolicy,
                               QApplication, QStackedWidget, QTabWidget,
                               QScrollArea)
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QColor
+from PyQt6.QtCore import Qt, pyqtSignal, QUrl
+from PyQt6.QtGui import QColor, QDesktopServices
 from thermalcanary.config import Config, DEFAULTS
+
+PRO_URL = 'https://www.thermalcanary.com/?utm_source=app&utm_medium=settings&utm_campaign=upsell'
 
 SIDEBAR_W = 320
 
@@ -129,19 +131,19 @@ class SettingsSidebar(QWidget):
         # Display
         self._section(form, 'Display')
         # NEVER cache QScreen pointers. Mutter destroys/recreates QScreen
-        # objects on DPMS power-off/on and cable hotplug — a cached list
+        # objects on DPMS power-off/on and cable hotplug, a cached list
         # leaves us holding wrapped-deleted C++ pointers, which crash the
         # process on the next attribute access. Always re-fetch live.
         self._screen_combo = QComboBox()
         # Per-screen signal bookkeeping. Mutter mutates QScreen in place on
-        # DPMS off/on (no screenAdded/Removed fires) — name and geometry go
+        # DPMS off/on (no screenAdded/Removed fires), name and geometry go
         # blank, then restore. We subscribe to QScreen.geometryChanged on
         # every live screen so the combo redraws when the output recovers.
-        # Never cache QScreen pointers across refreshes — see comment above.
+        # Never cache QScreen pointers across refreshes, see comment above.
         self._screen_signal_conns: list = []
         self._screen_refresh_pending = False
         self._refresh_combo_items()
-        # Resolve initial selection by UUID — never trust the integer index alone
+        # Resolve initial selection by UUID, never trust the integer index alone
         # because Qt can reorder screens between sessions.
         from thermalcanary.screens import find_index_by_uuid as _find
         screens = self._current_screens()
@@ -151,7 +153,7 @@ class SettingsSidebar(QWidget):
         self._screen_combo.setCurrentIndex(min(si, max(len(screens) - 1, 0)))
         def _on_screen_changed(i):
             from thermalcanary.screens import screen_uuid as _su
-            # Set screen_uuid only — _on_config_changed reacts to uuid, not index,
+            # Set screen_uuid only, _on_config_changed reacts to uuid, not index,
             # to avoid a double-move (index fires first with stale uuid).
             live = self._current_screens()
             if 0 <= i < len(live):
@@ -236,6 +238,35 @@ class SettingsSidebar(QWidget):
                 'QPushButton:hover { background:#3d3870; color:#fff; border-color:#fff; }')
             pro_btn.clicked.connect(lambda: self._stack.setCurrentIndex(1))
             outer.addWidget(pro_btn)
+        else:
+            promo = QFrame()
+            promo.setStyleSheet(
+                'QFrame { background:#241f42; border:1px solid #443e70; '
+                'border-radius:8px; }')
+            promo_layout = QVBoxLayout(promo)
+            promo_layout.setContentsMargins(14, 14, 14, 14)
+            promo_layout.setSpacing(8)
+
+            promo_text = QLabel(
+                'Want more than gauges? Thermal Canary Pro adds crash '
+                'black-box recording, throttle detection, and in-game alerts.')
+            promo_text.setWordWrap(True)
+            promo_text.setStyleSheet(
+                'color:#c9c4e8; font-size:12px; border:none;')
+            promo_layout.addWidget(promo_text)
+
+            promo_btn = QPushButton('Get Thermal Canary Pro →')
+            promo_btn.setMinimumHeight(44)
+            promo_btn.setStyleSheet(
+                'QPushButton { background:#7c6ef5; border:none; '
+                'border-radius:6px; padding:10px; color:#fff; '
+                'font-weight:bold; font-size:13px; }'
+                'QPushButton:hover { background:#9080ff; }')
+            promo_btn.clicked.connect(
+                lambda: QDesktopServices.openUrl(QUrl(PRO_URL)))
+            promo_layout.addWidget(promo_btn)
+
+            outer.addWidget(promo)
 
         reset_btn = QPushButton('Reset to defaults')
         reset_btn.setStyleSheet(
@@ -260,7 +291,7 @@ class SettingsSidebar(QWidget):
 
     def _build_pro_page(self) -> QWidget:
         # Integration contract v1: import these 5 panel classes + FpsWorker from thermalcanary_pro.
-        # If thermalcanary_pro.__contract_version__ != 1, panels may be missing — safe to add a
+        # If thermalcanary_pro.__contract_version__ != 1, panels may be missing, safe to add a
         # warning log here in the future.
         from thermalcanary_pro import LicensePanel, SessionPanel, HistoryPanel, HealthPanel, FpsPanel, FpsWorker
 
@@ -294,7 +325,7 @@ class SettingsSidebar(QWidget):
         self._session_panel.session_stopped.connect(lambda _: self._history_panel.refresh())
         self._session_panel.history_requested.connect(lambda: tabs.setCurrentWidget(self._history_panel))
 
-        # FpsWorker owns its own MangoHud socket — parented to page so Qt cleans it up.
+        # FpsWorker owns its own MangoHud socket, parented to page so Qt cleans it up.
         self._fps_worker = FpsWorker(parent=page)
         self._fps_worker.fps_updated.connect(self._fps_panel.push)
         self._fps_worker.connection_lost.connect(self._fps_panel.on_connection_lost)
@@ -315,7 +346,7 @@ class SettingsSidebar(QWidget):
             self._session_panel.push(cpu_t, gpu_t, cpu_u, mem, gpu_vram)
 
     def _current_screens(self):
-        # Always live — see comment at the construction site. Cached lists
+        # Always live, see comment at the construction site. Cached lists
         # become dangling C++ pointers after DPMS / cable events.
         return QApplication.instance().screens()
 
@@ -349,7 +380,7 @@ class SettingsSidebar(QWidget):
         current = self._screen_combo.currentIndex()
         # Drop any per-screen geometryChanged subscriptions from the previous
         # refresh. Mutter may have already destroyed those QScreen C++ objects,
-        # so disconnect() can raise — swallow it.
+        # so disconnect() can raise, swallow it.
         for conn in self._screen_signal_conns:
             try:
                 screen, signal, slot = conn
@@ -554,7 +585,7 @@ class SettingsSidebar(QWidget):
             return
 
         cfg = self._config
-        # Preserve user's saved default monitor — reset everything else
+        # Preserve user's saved default monitor, reset everything else
         saved_default = cfg.get('default_screen_index')
         for k, v in DEFAULTS.items():
             cfg.set(k, v)

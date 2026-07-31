@@ -1,4 +1,4 @@
-"""Extra coverage tests for thermalcanary.settings — dialog methods and edge paths."""
+"""Extra coverage tests for thermalcanary.settings, dialog methods and edge paths."""
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -54,7 +54,7 @@ def test_push_reading_when_session_panel_set(qtbot, tmp_config, mocker):
 
 
 # ---------------------------------------------------------------------------
-# _refresh_combo_items — exception paths
+# _refresh_combo_items, exception paths
 # ---------------------------------------------------------------------------
 
 def test_refresh_combo_items_swallows_disconnect_error(qtbot, tmp_config, mocker):
@@ -166,7 +166,7 @@ def test_show_about_opens_about_dialog(qtbot, tmp_config, mocker):
 
 
 # ---------------------------------------------------------------------------
-# _reset — cancel path
+# _reset, cancel path
 # ---------------------------------------------------------------------------
 
 def test_reset_cancel_does_not_change_config(qtbot, tmp_config, mocker):
@@ -181,7 +181,7 @@ def test_reset_cancel_does_not_change_config(qtbot, tmp_config, mocker):
 
 
 # ---------------------------------------------------------------------------
-# _reset — accept path
+# _reset, accept path
 # ---------------------------------------------------------------------------
 
 def test_reset_accept_restores_defaults(qtbot, tmp_config, mocker):
@@ -206,7 +206,7 @@ def test_reset_accept_restores_defaults(qtbot, tmp_config, mocker):
 
 
 # ---------------------------------------------------------------------------
-# _reset_gpu_detection — no GPU branch
+# _reset_gpu_detection, no GPU branch
 # ---------------------------------------------------------------------------
 
 def test_reset_gpu_detection_no_gpu(qtbot, tmp_config, mocker):
@@ -270,12 +270,12 @@ def test_open_sensor_select_creates_dialog(qtbot, tmp_config, mocker):
     mocker.patch('PyQt6.QtWidgets.QDialog.adjustSize')
     mocker.patch('PyQt6.QtWidgets.QDialog.move')
 
-    # Must not raise — exercises the full dialog build path
+    # Must not raise, exercises the full dialog build path
     sb._open_sensor_select()
 
 
 # ---------------------------------------------------------------------------
-# Sensors section buttons — must actually be wired into the sidebar UI, not
+# Sensors section buttons, must actually be wired into the sidebar UI, not
 # just reachable by calling the handler directly (regression: d78aa1b dropped
 # this section's buttons while keeping the handlers, orphaning the feature).
 # ---------------------------------------------------------------------------
@@ -286,7 +286,7 @@ def test_sensor_sources_button_wired_to_handler(qtbot, tmp_config, mocker):
     # Patch on the CLASS before construction: the button's clicked.connect()
     # captures self._open_sensor_select as a bound method at _build_ui() time,
     # so patching the instance attribute afterwards would not intercept the
-    # click — it would still run the real method and block on a real dialog.
+    # click, it would still run the real method and block on a real dialog.
     handler = mocker.patch.object(SettingsSidebar, '_open_sensor_select')
     sb = _make_sidebar(qtbot, tmp_config, mocker)
 

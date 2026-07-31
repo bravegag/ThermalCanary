@@ -43,7 +43,7 @@ jobs:
             PATHS=""
           fi
           if [ -z "$PATHS" ]; then
-            echo "No thermalcanary/ files changed — skipping mutation tests."
+            echo "No thermalcanary/ files changed, skipping mutation tests."
             echo "score=-1" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -59,7 +59,7 @@ jobs:
           uv run mutmut run $MODS || true
           # mutmut 3.x results: one line per non-killed mutant ending in
           # ": survived" / ": segfault" / ": timeout" / ": not checked".
-          # Killed mutants are hidden — derive from totals.
+          # Killed mutants are hidden, derive from totals.
           RESULTS=$(uv run mutmut results 2>&1)
           TOTAL_LINES=$(echo "$RESULTS" | grep -cE "^\s+thermalcanary\." || true)
           SURVIVED=$(echo "$RESULTS" | grep -cE ": survived$" || true)

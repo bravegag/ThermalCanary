@@ -1,6 +1,6 @@
-# Thermal Canary — configuration
+# Thermal Canary, configuration
 # Installed to: ~/.config/thermalcanary/config.yaml
-# Edited live by the Settings sidebar — you can also edit this file by hand.
+# Edited live by the Settings sidebar, you can also edit this file by hand.
 
 # Monitor to display on (0 = primary, 1 = second, 2 = third...).
 # Defaults to your primary monitor. Set via the Settings sidebar.
@@ -17,7 +17,7 @@ poll_ms: 1000
 smooth_n: 5
 
 # GPU backend: auto (default), nvml (NVIDIA), amdgpu, or intel. Auto-detected
-# at startup; not currently exposed in the Settings sidebar — edit by hand.
+# at startup; not currently exposed in the Settings sidebar, edit by hand.
 # gpu_backend: auto
 
 # NVIDIA device index (only used when gpu_backend is nvml/auto with an NVIDIA GPU).
@@ -28,10 +28,10 @@ smooth_n: 5
 
 # CPU temperature source: "auto" or an explicit "chip/label" string (e.g.
 # "coretemp/Package id 0", "k10temp/Tctl") for boards with multiple thermal
-# zones. Not currently exposed in the Settings sidebar — edit by hand.
+# zones. Not currently exposed in the Settings sidebar, edit by hand.
 # cpu_temp_source: auto
 
-# Colors — hex strings
+# Colors, hex strings
 bg_color:    "#252040"   # window background
 inner_color: "#1e1a35"   # gauge inner circle
 track_color: "#332e55"   # arc track (unfilled portion)

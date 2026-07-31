@@ -174,7 +174,7 @@ def test_clamp_uuid_miss_default_index_in_range(tmp_config, make_qscreen):
 
 
 def test_clamp_uuid_none_default_index_zero_migrates(tmp_config, make_qscreen):
-    """Boundary mutation guard: the migration check is `0 <= dsi < n` — index
+    """Boundary mutation guard: the migration check is `0 <= dsi < n`, index
     0 is a valid favorite. A mutant tightening this to `1 <= dsi < n` would
     silently exclude the first screen from auto-migration. Assert that an old
     config (uuid=None, index=0) gets its uuid promoted on next run."""
@@ -197,7 +197,7 @@ def test_clamp_uuid_miss_default_index_out_of_range_falls_to_zero(tmp_config, ma
 
 def test_clamp_uuid_miss_out_of_range_preserves_default_index(tmp_config, make_qscreen):
     """Favorite out of reach (DPMS off / cable unplugged): default_screen_index
-    must NOT be overwritten — the favorite has to survive the outage so the
+    must NOT be overwritten, the favorite has to survive the outage so the
     window can return home when the monitor reappears."""
     s0 = make_qscreen("HDMI-1")
     tmp_config.set('default_screen_uuid', None)
@@ -209,7 +209,7 @@ def test_clamp_uuid_miss_out_of_range_preserves_default_index(tmp_config, make_q
 def test_clamp_uuid_miss_out_of_range_preserves_default_uuid(tmp_config, make_qscreen):
     """Favorite out of reach: default_screen_uuid must NOT be set to a transient
     fallback screen. If it was None going in (no migration available), it stays
-    None — the user picks a default explicitly via 'Set as default'."""
+    None, the user picks a default explicitly via 'Set as default'."""
     s0 = make_qscreen("HDMI-1", "Dell", "U2722D", "SN000")
     tmp_config.set('default_screen_uuid', None)
     tmp_config.set('default_screen_index', 99)
@@ -220,7 +220,7 @@ def test_clamp_uuid_miss_out_of_range_preserves_default_uuid(tmp_config, make_qs
 def test_clamp_uuid_miss_preserves_existing_default_uuid(tmp_config, make_qscreen):
     """Bug A guard: when the favorite monitor is currently absent, the saved
     default_screen_uuid must NOT be clobbered with the current screens[0]'s
-    uuid — otherwise the favorite is lost forever after a DPMS power-cycle
+    uuid, otherwise the favorite is lost forever after a DPMS power-cycle
     in which the laptop wakes before the external display."""
     favorite_uuid = "thermal-canary-deadbeef-cafe-babe-feed-faceb00cdead"
     s0 = make_qscreen("eDP-1", "LG", "Internal", "LAPTOP")  # laptop, not the favorite
@@ -241,7 +241,7 @@ def test_clamp_empty_list_no_mutation(tmp_config):
 
 
 def test_clamp_single_screen_still_runs(tmp_config, make_qscreen):
-    """Boundary: with exactly 1 screen the function must STILL execute — the
+    """Boundary: with exactly 1 screen the function must STILL execute, the
     early return is `n < 1`, not `n <= 1`. Kills mutants that loosen the
     boundary (e.g. `n <= 1` or `n < 2`) by detecting that screen_index gets
     overwritten when the function actually runs."""

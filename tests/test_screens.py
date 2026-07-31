@@ -16,7 +16,7 @@ def test_uuid_all_fields_path(make_qscreen):
 
 
 def test_uuid_empty_edid_fields(make_qscreen):
-    # empty mfg/model/serial — all fields still concatenated, no separate fallback branch
+    # empty mfg/model/serial, all fields still concatenated, no separate fallback branch
     s = make_qscreen(name="HDMI-1", mfg="", model="", serial="", w=527.0, h=296.0)
     result = screen_uuid(s)
     key = "tc|v2||||HDMI-1|527.0x296.0"
@@ -54,7 +54,7 @@ def test_screen_uuid_starts_with_prefix(make_qscreen):
 
 
 def test_screen_uuid_is_deterministic(make_qscreen):
-    """screen_uuid() is deterministic — same screen produces same UUID."""
+    """screen_uuid() is deterministic, same screen produces same UUID."""
     s = make_qscreen(name="DP-1", mfg="Dell", model="U2722D", serial="SN123")
     assert screen_uuid(s) == screen_uuid(s)
 

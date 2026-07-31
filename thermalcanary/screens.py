@@ -3,11 +3,11 @@
 Each monitor gets a prefixed UUID: "thermal-canary-{uuid5}".
 The key concatenates ALL stable identifiers (EDID + connector + physical size)
 so even identical-model monitors with different serials are distinct.
-No fallback branches — all fields always included, empty or not.
+No fallback branches, all fields always included, empty or not.
 
 Format: thermal-canary-{uuid5 of "tc|v2|{mfg}|{model}|{serial}|{name}|{phys}"}
 
-DO NOT change this format — it invalidates all persisted UUIDs.
+DO NOT change this format, it invalidates all persisted UUIDs.
 """
 from __future__ import annotations
 import uuid
@@ -22,8 +22,8 @@ def screen_uuid(screen: QScreen) -> str:
 
     Example: "thermal-canary-ac1b7377-15e0-533a-bce6-d1682b037a0f"
 
-    All stable fields are concatenated — mfg, model, serial (EDID),
-    connector name, and physical size — so any differing field produces
+    All stable fields are concatenated, mfg, model, serial (EDID),
+    connector name, and physical size, so any differing field produces
     a different UUID.
     """
     mfg    = (screen.manufacturer()  or "").strip()

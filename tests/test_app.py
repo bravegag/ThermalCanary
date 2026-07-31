@@ -79,7 +79,7 @@ def test_gauge_area_creates(qtbot, tmp_config):
 # ---------------------------------------------------------------------------
 # These tests bypass ThermalCanary's heavy __init__ (SensorWorker thread, tray,
 # sidebar) and test the new placement guards in isolation. Each test sets only
-# the attributes the method under test reads — anything else is a mock.
+# the attributes the method under test reads, anything else is a mock.
 
 from unittest.mock import MagicMock
 from PyQt6.QtCore import QTimer
@@ -120,7 +120,7 @@ def test_apply_pending_move_if_any_runs_when_generation_current(mocker):
 
 
 def test_apply_pending_move_if_any_no_gen_arg_preserves_legacy_path(mocker):
-    """Internal callers in _move_to_screen pass no gen — legacy behavior must
+    """Internal callers in _move_to_screen pass no gen, legacy behavior must
     still run when there's a pending target."""
     tc = _bare_tc()
     tc._move_generation = 5
@@ -174,7 +174,7 @@ def test_place_on_screen_if_current_runs_when_generation_current(mocker):
 
 def test_on_config_changed_skips_screen_move_while_settling(mocker, tmp_config):
     """Bug A regression guard: a screen_uuid write that lands while the settle
-    timer is active must NOT trigger an immediate move — the settle handler
+    timer is active must NOT trigger an immediate move, the settle handler
     will place the window using the freshly clamped config once the topology
     is stable. Without this skip, the move races the settle handler and may
     target a transient (mid-wake) QScreen."""
@@ -224,7 +224,7 @@ def test_handle_screens_settled_bumps_generation_and_clears_pending(mocker, tmp_
     tc._pending_target_geo = MagicMock()
     tc._pending_target_screen = MagicMock()
     mocker.patch.object(tmp_config, 'clamp_screen_indices')
-    # The deferred QTimer fires under pytest-qt's event loop — patch it so we
+    # The deferred QTimer fires under pytest-qt's event loop, patch it so we
     # don't reach place_on_screen() on this bare instance.
     mocker.patch.object(tc, '_place_on_screen_if_current')
 

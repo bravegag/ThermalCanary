@@ -152,7 +152,7 @@ def test_color_for_between_warn_and_crit(tmp_config, qtbot):
 
 
 # ---------------------------------------------------------------------------
-# Mutation-killing tests — _lerp_hsv
+# Mutation-killing tests, _lerp_hsv
 # ---------------------------------------------------------------------------
 
 from thermalcanary.gauge import _lerp_hsv
@@ -185,7 +185,7 @@ def test_lerp_hsv_midpoint_saturation_is_avg():
 
 
 def test_lerp_hsv_achromatic_c1_inherits_c2_hue():
-    # h1 < 0 → h1 = h2 — the achromatic branch
+    # h1 < 0 → h1 = h2, the achromatic branch
     c1 = QColor('#808080')   # grey: hsvHueF() == -1
     c2 = QColor('#00aaff')   # blue
     assert c1.hsvHueF() < 0
@@ -241,7 +241,7 @@ def test_lerp_hsv_wraparound_dh_lt_neg_half():
 
 
 def test_lerp_hsv_no_wraparound_short_hue_diff():
-    # Small hue diff — no wraparound branch taken; result hue is between c1 and c2
+    # Small hue diff, no wraparound branch taken; result hue is between c1 and c2
     c1 = QColor.fromHsvF(0.1, 1.0, 1.0)
     c2 = QColor.fromHsvF(0.3, 1.0, 1.0)
     result = _lerp_hsv(c1, c2, 0.5)
@@ -249,7 +249,7 @@ def test_lerp_hsv_no_wraparound_short_hue_diff():
 
 
 # ---------------------------------------------------------------------------
-# Mutation-killing tests — _build_stops with non-zero lo
+# Mutation-killing tests, _build_stops with non-zero lo
 # ---------------------------------------------------------------------------
 
 def test_build_stops_nonzero_lo_span_is_hi_minus_lo(tmp_config, qtbot):
@@ -284,7 +284,7 @@ def test_build_stops_default_gradient_when_no_warn_crit(tmp_config, qtbot):
 
 
 # ---------------------------------------------------------------------------
-# Mutation-killing tests — _color_for boundary/interpolation
+# Mutation-killing tests, _color_for boundary/interpolation
 # ---------------------------------------------------------------------------
 
 def test_color_for_above_1_clamps_to_last_stop(tmp_config, qtbot):
@@ -300,7 +300,7 @@ def test_color_for_below_0_clamps_to_first_stop(tmp_config, qtbot):
 
 
 def test_color_for_interpolation_uses_ratio_minus_p0(tmp_config, qtbot):
-    # t = (ratio - p0) / (p1 - p0) — not (ratio + p0)
+    # t = (ratio - p0) / (p1 - p0), not (ratio + p0)
     # Between stops[1]=(0.25, green) and stops[2]=(0.65, yellow): ratio=0.45
     # t = (0.45 - 0.25) / (0.65 - 0.25) = 0.2 / 0.4 = 0.5
     # mutation (ratio + p0) → t = (0.45 + 0.25) / 0.4 = 1.75 → very different interpolation
@@ -323,7 +323,7 @@ def test_color_for_exact_first_stop_ratio(tmp_config, qtbot):
 
 
 # ---------------------------------------------------------------------------
-# Mutation-killing tests — _step exact boundary and blink logic
+# Mutation-killing tests, _step exact boundary and blink logic
 # ---------------------------------------------------------------------------
 
 def test_step_d_exactly_threshold_does_not_move(tmp_config, qtbot):
@@ -347,7 +347,7 @@ def test_step_just_above_threshold_moves(tmp_config, qtbot):
 
 
 def test_step_advance_coefficient_is_014(tmp_config, qtbot):
-    # _cur += d * 0.14 — not d/0.14 or d+0.14
+    # _cur += d * 0.14, not d/0.14 or d+0.14
     g = _gauge(tmp_config)
     qtbot.addWidget(g)
     g._cur = 0.0
@@ -394,7 +394,7 @@ def test_step_blink_off_at_frame_26(tmp_config, qtbot):
 
 
 # ---------------------------------------------------------------------------
-# Mutation-killing tests — __init__ defaults
+# Mutation-killing tests, __init__ defaults
 # ---------------------------------------------------------------------------
 
 def test_gauge_default_decimals_is_zero(tmp_config, qtbot):

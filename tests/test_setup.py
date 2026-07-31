@@ -146,7 +146,7 @@ def test_uninstall_handles_missing_files(tmp_path, mocker):
     mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
     mocker.patch('thermalcanary._setup.subprocess.run')
 
-    # No files created — should not raise
+    # No files created, should not raise
     _uninstall()
 
 
@@ -194,7 +194,7 @@ def test_sync_appimage_link_creates_and_refreshes_symlink(tmp_path, mocker, monk
     assert link.is_symlink()
     assert link.resolve() == image_v1.resolve()
 
-    # Rebuilt/renamed image on a later launch — symlink self-heals.
+    # Rebuilt/renamed image on a later launch, symlink self-heals.
     image_v2 = tmp_path / 'ThermalCanary-2.0.0.AppImage'
     image_v2.write_text('v2')
     monkeypatch.setenv('APPIMAGE', str(image_v2))

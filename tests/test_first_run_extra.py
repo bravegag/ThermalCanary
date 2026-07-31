@@ -1,4 +1,4 @@
-"""Extra coverage for first_run._detect_gpus — NVML and sysfs paths."""
+"""Extra coverage for first_run._detect_gpus, NVML and sysfs paths."""
 import pytest
 
 try:
@@ -11,7 +11,7 @@ pytestmark = pytest.mark.skipif(not _HAS, reason="first_run unavailable")
 
 
 def test_detect_gpus_nvidia_path(mocker):
-    """NVML is available and returns one GPU — covers lines 14-19."""
+    """NVML is available and returns one GPU, covers lines 14-19."""
     import types
     nvml = types.SimpleNamespace(
         nvmlInit=lambda: None,
@@ -49,7 +49,7 @@ def test_detect_gpus_nvidia_multiple(mocker):
 
 
 def test_detect_gpus_amd_sysfs(mocker, tmp_path):
-    """amdgpu hwmon name triggers AMD GPU detection — covers sysfs loop lines."""
+    """amdgpu hwmon name triggers AMD GPU detection, covers sysfs loop lines."""
     name_file = tmp_path / 'name'
     name_file.write_text('amdgpu\n')
 

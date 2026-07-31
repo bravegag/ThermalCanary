@@ -8,4 +8,4 @@ class IntelGpuReader(_SysfsGpuReader):
 
     def __init__(self, card: str = 'card0', sysfs_root: str | None = None):
         super().__init__(card, sysfs_root)
-    # vram_percent returns 0.0 from base — xe/i915 don't expose VRAM via sysfs
+    # vram_percent returns 0.0 from base, xe/i915 don't expose VRAM via sysfs

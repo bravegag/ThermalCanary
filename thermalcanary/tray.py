@@ -75,11 +75,11 @@ class TrayController:
         self.update_menu_label()
 
     def _raise(self):
-        # Do NOT call setWindowFlags() here — it destroys the native QWindow
+        # Do NOT call setWindowFlags() here, it destroys the native QWindow
         # and forces a remap on the primary monitor. Flags are set once in
         # ThermalCanary.__init__ and must never change at runtime.
         if not QApplication.instance().screens():
-            return  # all monitors asleep — _on_screens_changed will retry on wake
+            return  # all monitors asleep, _on_screens_changed will retry on wake
         self.window.place_on_screen()
         self.window.raise_()
         self.window.activateWindow()

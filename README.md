@@ -12,24 +12,24 @@
   <img src="https://img.shields.io/badge/platform-Linux-lightgrey.svg" alt="Platform: Linux">
 </p>
 
-The Linux software for dedicated hardware monitoring screens — like AIDA64's sensor panel, but native to your desktop.
+The Linux software for dedicated hardware monitoring screens, like AIDA64's sensor panel, but native to your desktop.
 
 6 circular arc gauges (CPU temp, usage, RAM · GPU temp, fan, VRAM) built with PyQt6 and pynvml.
 Smooth 60fps animation, rolling average stabilisation, dynamic heat colors. Auto-starts on login.
 
-**Built for dedicated monitoring screens** — works out of the box on stretched panels (1920×480), small IPS monitors, or any secondary display you use as a permanent hardware panel.
+**Built for dedicated monitoring screens**, works out of the box on stretched panels (1920×480), small IPS monitors, or any secondary display you use as a permanent hardware panel.
 
-> ⚠ **Important** — this is NOT an overlay. Thermal Canary is a fullscreen app intended for a **dedicated monitor**. Don't try to use it as an in-game overlay (use MangoHud for that).
+> ⚠ **Important**, this is NOT an overlay. Thermal Canary is a fullscreen app intended for a **dedicated monitor**. Don't try to use it as an in-game overlay (use MangoHud for that).
 
-**Fully responsive** — gauges scale to any resolution and orientation: ultrawide, portrait, rotated, compact.
+**Fully responsive**, gauges scale to any resolution and orientation: ultrawide, portrait, rotated, compact.
 
-**One-command install** — `pipx install thermalcanary` and you're done.
+**One-command install**, `pipx install thermalcanary` and you're done.
 
 Want more than gauges? [Thermal Canary Pro](https://www.thermalcanary.com/) adds crash black-box recording, throttle detection, and in-game alerts.
 
 ### Dedicated monitoring screen setup
 
-Plug in a secondary screen (a stretched panel, a small IPS monitor, anything), select it in the Settings sidebar under **Monitor**, and click **Set as default**. Thermal Canary will always open on that screen at login — no configuration files to edit.  
+Plug in a secondary screen (a stretched panel, a small IPS monitor, anything), select it in the Settings sidebar under **Monitor**, and click **Set as default**. Thermal Canary will always open on that screen at login, no configuration files to edit.  
 
 ![Thermal Canary preview](https://raw.githubusercontent.com/ibasaw/thermalcanary/main/screenshot.png)
 
@@ -49,7 +49,7 @@ Free watches. Pro remembers, warns, and explains.
 
 | Row | Gauge | Source |
 |-----|-------|--------|
-| CPU | CPU Temperature | `psutil.sensors_temperatures()` — coretemp/k10temp (configurable) |
+| CPU | CPU Temperature | `psutil.sensors_temperatures()`, coretemp/k10temp (configurable) |
 | CPU | CPU Usage % | psutil |
 | CPU | RAM Usage % | psutil |
 | GPU | GPU Temperature | NVIDIA: pynvml · AMD: sysfs hwmon · Intel: xe/i915 sysfs |
@@ -71,9 +71,9 @@ The installer checks and installs everything automatically. Here is the full dep
 | `lm-sensors` | Populates `/sys/class/hwmon` for CPU temperature |
 | XCB cursor libs (`libxcb-cursor0` / `xcb-util-cursor`) | Required by PyQt6 on X11 |
 
-**NVIDIA driver** — checked separately. The installer prints distro-specific install instructions if the driver is missing. GPU gauges (temperature, fan, VRAM) require the driver for NVIDIA; AMD and Intel GPUs are read via sysfs without any driver installation.
+**NVIDIA driver**, checked separately. The installer prints distro-specific install instructions if the driver is missing. GPU gauges (temperature, fan, VRAM) require the driver for NVIDIA; AMD and Intel GPUs are read via sysfs without any driver installation.
 
-> **GPU backends**: NVIDIA (`pynvml`, direct NVML — no `nvidia-smi` subprocess), AMD (`amdgpu` sysfs hwmon — kernel driver, no extra install), Intel (`xe`/`i915` sysfs hwmon). The backend is auto-detected at startup or can be forced in the Settings sidebar. If no GPU is detected, all three GPU gauges show `—`.
+> **GPU backends**: NVIDIA (`pynvml`, direct NVML, no `nvidia-smi` subprocess), AMD (`amdgpu` sysfs hwmon, kernel driver, no extra install), Intel (`xe`/`i915` sysfs hwmon). The backend is auto-detected at startup or can be forced in the Settings sidebar. If no GPU is detected, all three GPU gauges show `—`.
 
 **Python libraries** (installed automatically into a venv):
 
@@ -81,7 +81,7 @@ The installer checks and installs everything automatically. Here is the full dep
 |---------|---------|
 | `PyQt6` | GUI framework |
 | `psutil` | CPU temperature, CPU usage, RAM usage |
-| `nvidia-ml-py` (`pynvml`) | GPU metrics via direct NVML calls — no `nvidia-smi` subprocess |
+| `nvidia-ml-py` (`pynvml`) | GPU metrics via direct NVML calls, no `nvidia-smi` subprocess |
 | `PyYAML` | Config file read/write |
 
 Supported package managers: **apt** (Debian/Ubuntu), **dnf** (Fedora/RHEL), **pacman** (Arch), **zypper** (openSUSE).
@@ -108,7 +108,7 @@ pipx install thermalcanary
 thermalcanary
 ```
 
-**Thermal Canary runs entirely as your user — no root needed at runtime.**
+**Thermal Canary runs entirely as your user, no root needed at runtime.**
 
 On first launch, it automatically installs the app grid icon and sets up autostart on login (8-second delay to let the desktop session initialize). No extra commands needed.
 
@@ -148,8 +148,8 @@ Two buttons sit in the top-right corner: **⚙** opens the settings sidebar, **�
 
 | Section | Setting | Description |
 |---------|---------|-------------|
-| Display | Monitor | Which monitor to display on — works with any number of monitors and any orientation |
-| Display | Set as default | Save the current monitor as the startup monitor — the app always opens here on launch |
+| Display | Monitor | Which monitor to display on, works with any number of monitors and any orientation |
+| Display | Set as default | Save the current monitor as the startup monitor, the app always opens here on launch |
 | Sampling | Poll rate | Sensor poll interval (100ms – 10s) |
 | Sampling | Smoothing | Rolling average window size (1–60 samples) |
 | Colors | Background | Window background color |
@@ -188,18 +188,18 @@ pipx uninstall thermalcanary      # removes venv and entry point
 
 ## Architecture
 
-- **SensorWorker** runs in a `QThread` — all sensor reads are off the main thread
-- GPU metrics use **pynvml** (direct NVML calls, <1ms) — never `subprocess nvidia-smi` which causes observer-effect CPU temperature spikes of 10–15°C
+- **SensorWorker** runs in a `QThread`, all sensor reads are off the main thread
+- GPU metrics use **pynvml** (direct NVML calls, <1ms), never `subprocess nvidia-smi` which causes observer-effect CPU temperature spikes of 10–15°C
 - CPU temp and usage are stabilised with a `deque`-based rolling average
 - **Config** is reactive: `Config(QObject)` emits a signal on every change, all settings apply live
-- Window runs **fullscreen** (`showFullScreen`) — no title bar, fills the entire monitor. This bypasses Mutter's `WM_NORMAL_HINTS` enforcement which otherwise clamps window geometry to `minimumSizeHint`, making maximize unreliable on short or rotated monitors
+- Window runs **fullscreen** (`showFullScreen`), no title bar, fills the entire monitor. This bypasses Mutter's `WM_NORMAL_HINTS` enforcement which otherwise clamps window geometry to `minimumSizeHint`, making maximize unreliable on short or rotated monitors
 - Monitor switching uses an event-driven state machine: `showNormal()` → wait for `WindowStateChange` (Mutter ack) → `windowHandle().setScreen()` + `setGeometry()` → 50ms → `showFullScreen()`. `wmctrl` is called once after first show to set `_NET_WM_STATE_SKIP_TASKBAR/SKIP_PAGER` (hides the window from GNOME Dash without using `Qt.WindowType.Tool`, which would break cross-monitor placement on Mutter)
-- Monitor indices are validated against actual connected screens at startup — safe on any number of monitors
+- Monitor indices are validated against actual connected screens at startup, safe on any number of monitors
 - Single-instance lock via `fcntl.flock` on `$XDG_RUNTIME_DIR/thermalcanary.lock`
-- Runs entirely as the logged-in user — no root required at runtime
+- Runs entirely as the logged-in user, no root required at runtime
 
 ## License
 
-MIT — see [LICENSE](LICENSE)
+MIT, see [LICENSE](LICENSE)
 
 Looking for more? [Thermal Canary Pro →](https://www.thermalcanary.com/)

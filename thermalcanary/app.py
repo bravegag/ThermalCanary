@@ -37,7 +37,7 @@ class AboutDialog(QDialog):
         wrap.setStyleSheet(
             '#wrap { background:#1a1630; border:1px solid #443e70; border-radius:12px; }')
 
-        # Canary icon at the top — try installed location, fall back to source assets.
+        # Canary icon at the top, try installed location, fall back to source assets.
         icon_paths = [
             Path(os.environ.get('XDG_DATA_HOME', '~/.local/share')).expanduser()
             / 'thermalcanary' / 'assets' / 'icon.png',
@@ -68,6 +68,12 @@ class AboutDialog(QDialog):
         desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         desc.setWordWrap(True)
 
+        website = QLabel('<a href="https://www.thermalcanary.com/"'
+                         ' style="color:#7c6ef5;">thermalcanary.com</a>')
+        website.setStyleSheet('font-family:Inter; font-size:11px;')
+        website.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        website.setOpenExternalLinks(True)
+
         link = QLabel('<a href="https://github.com/ibasaw/thermalcanary"'
                       ' style="color:#7c6ef5;">github.com/ibasaw/thermalcanary</a>')
         link.setStyleSheet('font-family:Inter; font-size:11px;')
@@ -78,7 +84,7 @@ class AboutDialog(QDialog):
         sep.setFixedHeight(1)
         sep.setStyleSheet('background:#332e55;')
 
-        mit = QLabel('MIT License — free and open source')
+        mit = QLabel('MIT License, free and open source')
         mit.setStyleSheet('color:#665e88; font-family:Inter; font-size:10px;')
         mit.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -97,6 +103,7 @@ class AboutDialog(QDialog):
         inner.addWidget(title)
         inner.addWidget(version)
         inner.addWidget(desc)
+        inner.addWidget(website)
         inner.addWidget(link)
         inner.addWidget(sep)
         inner.addWidget(mit)
@@ -211,7 +218,7 @@ class ThermalCanary(QWidget):
         # ║  ⚠  DO NOT ADD Qt.WindowType.Tool TO THESE FLAGS                 ║
         # ║                                                                  ║
         # ║  Mutter (Ubuntu GNOME) constrains _NET_WM_WINDOW_TYPE_UTILITY    ║
-        # ║  windows to their current monitor — setGeometry() X,Y is        ║
+        # ║  windows to their current monitor, setGeometry() X,Y is        ║
         # ║  silently DROPPED, only W,H is honored. Cross-monitor switch    ║
         # ║  becomes impossible. Spent 6+ hours debugging this on 2026-05-09.║
         # ║                                                                  ║
@@ -263,7 +270,7 @@ class ThermalCanary(QWidget):
         self._worker.gpu_ready.connect(self._on_gpu_ready)
         self._thread.start()
 
-        # Sidebar is an overlay — NOT in the layout — so its minimumSizeHint
+        # Sidebar is an overlay, NOT in the layout, so its minimumSizeHint
         # never propagates into WM_NORMAL_HINTS and can't trigger Mutter to
         # drop fullscreen state during the slide animation.
         self._sidebar = SettingsSidebar(config, self._worker, self, pro=_pro)
@@ -298,7 +305,7 @@ class ThermalCanary(QWidget):
         esc.setContext(Qt.ShortcutContext.WindowShortcut)
         esc.activated.connect(self._close_settings)
 
-        # Animate geometry directly — avoids layout invalidation that
+        # Animate geometry directly, avoids layout invalidation that
         # would re-propagate minimumSizeHint to WM_NORMAL_HINTS.
         self._anim = QPropertyAnimation(self._sidebar, b'geometry')
         self._anim.setDuration(200)
@@ -317,7 +324,7 @@ class ThermalCanary(QWidget):
         self._move_generation = 0
 
         # Debounce burst of screenAdded/screenRemoved/primaryScreenChanged
-        # events fired by Mutter during DPMS wake — wait for the topology to
+        # events fired by Mutter during DPMS wake, wait for the topology to
         # settle before re-clamping and re-placing the window.
         self._screens_settle_timer = QTimer(self)
         self._screens_settle_timer.setSingleShot(True)
@@ -343,7 +350,7 @@ class ThermalCanary(QWidget):
         if not screens:
             return
         self._config.clamp_screen_indices(screens)
-        # Invalidate any in-flight move — its captured QScreen pointer is stale.
+        # Invalidate any in-flight move, its captured QScreen pointer is stale.
         self._pending_target_geo = None
         self._pending_target_screen = None
         self._move_generation += 1
@@ -368,7 +375,7 @@ class ThermalCanary(QWidget):
 
     def _sidebar_width(self) -> int:
         """Half the window's width, never narrower than the historical fixed
-        default — keeps settings controls (monitor combo, color swatches)
+        default, keeps settings controls (monitor combo, color swatches)
         from clipping on short/narrow panel monitors."""
         return max(SIDEBAR_W, self.width() // 2)
 
@@ -464,7 +471,7 @@ class ThermalCanary(QWidget):
                 Qt.ConnectionType.QueuedConnection)
         elif key == 'screen_uuid':
             # While screens are still settling after a DPMS wake, skip the
-            # move — _handle_screens_settled will re-place from the freshly
+            # move, _handle_screens_settled will re-place from the freshly
             # clamped config once the topology stabilises.
             if self._screens_settle_timer.isActive():
                 return
@@ -486,7 +493,7 @@ class ThermalCanary(QWidget):
         # - SWITCH (currently fullscreen): un-fullscreen, wait for Mutter's
         #   WindowStateChange ack, THEN apply. Mutter clamps ConfigureRequests
         #   for fullscreen windows; timer-based guesses are racy.
-        # See setWindowFlags() above — Qt.WindowType.Tool is forbidden here:
+        # See setWindowFlags() above, Qt.WindowType.Tool is forbidden here:
         # Mutter constrains UTILITY windows to their current monitor.
         screens = QApplication.instance().screens()
         if not screens:
@@ -531,7 +538,7 @@ class ThermalCanary(QWidget):
 
         # The QScreen pointer captured earlier may have been destroyed by a
         # DPMS cycle between scheduling this call and now. Refuse to proceed
-        # with a stale pointer — _on_screens_changed will re-issue with a
+        # with a stale pointer, _on_screens_changed will re-issue with a
         # fresh one when the screen comes back.
         if target_screen not in QApplication.instance().screens():
             return
@@ -556,7 +563,7 @@ class ThermalCanary(QWidget):
     def changeEvent(self, event):
         super().changeEvent(event)
         if event.type() == QEvent.Type.WindowStateChange:
-            # Mutter ack'd un-fullscreen — NOW the ConfigureRequest is honored.
+            # Mutter ack'd un-fullscreen, NOW the ConfigureRequest is honored.
             if self._pending_target_geo is not None and not self.isFullScreen():
                 self._apply_pending_move()
 
@@ -610,7 +617,7 @@ class ThermalCanary(QWidget):
                  '-b', 'add,skip_taskbar,skip_pager'],
                 check=False, capture_output=True, timeout=2)
         except (FileNotFoundError, subprocess.TimeoutExpired):
-            pass  # wmctrl missing or timed out — non-fatal
+            pass  # wmctrl missing or timed out, non-fatal
 
 
 _lock_file = None  # module-level ref keeps the fd alive so the lock is never released
@@ -631,7 +638,7 @@ def main():
         except Exception:  # nosec B110
             pass
     else:
-        # Desktop entry already exists — still refresh the AppImage stable
+        # Desktop entry already exists, still refresh the AppImage stable
         # symlink on every launch so a rebuilt/renamed/moved image keeps its
         # autostart/app-grid entries working without re-running setup.
         try:
@@ -644,7 +651,7 @@ def main():
     # --foreground skips the fork (useful for debugging).
     if '--foreground' not in sys.argv:
         if os.fork() > 0:
-            os._exit(0)  # parent exits hard — bash waitpid() returns, prompt reappears
+            os._exit(0)  # parent exits hard, bash waitpid() returns, prompt reappears
         os.setsid()  # child: new session, detach from controlling terminal
         # Redirect stdin/stdout/stderr to /dev/null so the TTY is fully released.
         _devnull_r = os.open(os.devnull, os.O_RDONLY)
@@ -661,7 +668,7 @@ def main():
 
     # Force XCB; geometry/fullscreen logic is tuned for X11/XWayland.
     os.environ.setdefault('QT_QPA_PLATFORM', 'xcb')
-    # GNOME Wayland sessions may not set DISPLAY — target the XWayland socket.
+    # GNOME Wayland sessions may not set DISPLAY, target the XWayland socket.
     if not os.environ.get('DISPLAY'):
         os.environ['DISPLAY'] = ':0'
 
@@ -676,7 +683,7 @@ def main():
     try:
         fcntl.flock(_lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
-        print('[Thermal Canary] Already running — exiting.', file=sys.stderr)
+        print('[Thermal Canary] Already running, exiting.', file=sys.stderr)
         sys.exit(0)
 
     QGuiApplication.setDesktopFileName('thermalcanary')

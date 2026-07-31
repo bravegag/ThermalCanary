@@ -36,13 +36,13 @@ def _make_mock_screen(mocker, name, mfg="Acme", model="X", serial="S", w=527.0, 
 
 
 def test_sidebar_does_not_cache_screens_attr(qtbot, tmp_config):
-    """Smoke regression: the cached `_screens` attribute must not exist —
+    """Smoke regression: the cached `_screens` attribute must not exist,
     every screen lookup goes through the live `_current_screens()` helper.
     A reintroduced cache would silently hold dangling pointers post-DPMS."""
     sb = SettingsSidebar(tmp_config, worker=MagicMock())
     qtbot.addWidget(sb)
     assert not hasattr(sb, '_screens'), \
-        "Sidebar must not cache QApplication.screens() — see Bug B."
+        "Sidebar must not cache QApplication.screens(), see Bug B."
 
 
 def test_current_screens_returns_live_list(qtbot, tmp_config, mocker):
@@ -70,7 +70,7 @@ def test_combo_pick_uses_live_screens_not_construction_snapshot(qtbot, tmp_confi
     sb = SettingsSidebar(tmp_config, worker=MagicMock())
     qtbot.addWidget(sb)
 
-    # Simulate Mutter destroying + recreating QScreens — new pointers, new uuids.
+    # Simulate Mutter destroying + recreating QScreens, new pointers, new uuids.
     new_a = _make_mock_screen(mocker, 'DP-99', 'NewVendor', 'A', 'FIRST')
     new_b = _make_mock_screen(mocker, 'DP-98', 'NewVendor', 'B', 'SECOND')
     mocker.patch('thermalcanary.settings.QApplication.instance',
@@ -79,7 +79,7 @@ def test_combo_pick_uses_live_screens_not_construction_snapshot(qtbot, tmp_confi
     # Rebuild combo from the live (swapped) list, then pick index 1 (must
     # differ from the construction-time selection so the changed signal fires).
     # `_on_screens_changed` debounces via QTimer.singleShot(50, ...) to coalesce
-    # Mutter's 3-5x burst during DPMS recovery — pump the event loop until the
+    # Mutter's 3-5x burst during DPMS recovery, pump the event loop until the
     # pending flag clears so the rebuild has actually run.
     sb._on_screens_changed()
     qtbot.waitUntil(lambda: not sb._screen_refresh_pending, timeout=500)
@@ -93,7 +93,7 @@ def test_combo_pick_uses_live_screens_not_construction_snapshot(qtbot, tmp_confi
 
 def test_screens_changed_preserves_selection_by_uuid(qtbot, tmp_config, mocker):
     """When the topology changes but the previously-selected monitor is still
-    present, the combo must re-select it by UUID — not snap to index 0."""
+    present, the combo must re-select it by UUID, not snap to index 0."""
     from thermalcanary.screens import screen_uuid
 
     s0 = _make_mock_screen(mocker, 'eDP-1',  'LG',   'lap', 'L')
@@ -108,13 +108,13 @@ def test_screens_changed_preserves_selection_by_uuid(qtbot, tmp_config, mocker):
     # User had picked the external monitor (idx 1).
     tmp_config.set('screen_uuid', screen_uuid(s1))
 
-    # Now Qt reorders — same screens, different indices.
+    # Now Qt reorders, same screens, different indices.
     mocker.patch('thermalcanary.settings.QApplication.instance',
                  return_value=MagicMock(screens=lambda: [s1, s0]))
     sb._on_screens_changed()
     qtbot.waitUntil(lambda: not sb._screen_refresh_pending, timeout=500)
 
-    # External monitor is now at idx 0 — the combo must reflect that, not
+    # External monitor is now at idx 0, the combo must reflect that, not
     # cling to the stale numeric index.
     assert sb._screen_combo.currentIndex() == 0
 
@@ -148,7 +148,7 @@ def test_refresh_combo_items_after_dpms_no_dangling_pointer(qtbot, tmp_config, m
 
 def test_save_default_monitor_uses_live_screens(qtbot, tmp_config, mocker):
     """`_save_default_monitor` must write the uuid of the LIVE selected
-    screen — not whatever was at that index at construction time."""
+    screen, not whatever was at that index at construction time."""
     from thermalcanary.screens import screen_uuid
 
     sb = SettingsSidebar(tmp_config, worker=MagicMock())
@@ -169,7 +169,7 @@ def test_save_default_monitor_uses_live_screens(qtbot, tmp_config, mocker):
 def test_dpms_burst_is_coalesced_into_single_rebuild(qtbot, tmp_config, mocker):
     """Mutter fires geometryChanged 3-5x within <100ms during DPMS power-on.
     The 50ms debounce in `_on_screens_changed` must coalesce that burst into
-    exactly ONE call to `_do_screens_changed` — otherwise the combo flickers
+    exactly ONE call to `_do_screens_changed`, otherwise the combo flickers
     and blockSignals races can drop the user's selection."""
     sb = SettingsSidebar(tmp_config, worker=MagicMock())
     qtbot.addWidget(sb)
@@ -182,7 +182,7 @@ def test_dpms_burst_is_coalesced_into_single_rebuild(qtbot, tmp_config, mocker):
         sb._on_screens_changed()
 
     # All 5 calls land before the 50ms timer fires, so only the first sets
-    # the pending flag — the other 4 short-circuit.
+    # the pending flag, the other 4 short-circuit.
     assert sb._screen_refresh_pending is True
     assert spy.call_count == 0  # nothing has rebuilt yet
 

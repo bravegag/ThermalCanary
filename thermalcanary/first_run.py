@@ -17,7 +17,7 @@ def _detect_gpus() -> list[dict]:
             h = pynvml.nvmlDeviceGetHandleByIndex(i)
             name = pynvml.nvmlDeviceGetName(h)
             gpus.append({'index': i, 'name': name, 'backend': 'nvml'})
-    except Exception:
+    except Exception:  # nosec B110 - no NVIDIA driver/GPU is the common case, not an error
         pass
 
     # AMD + Intel via sysfs hwmon
@@ -127,7 +127,7 @@ def run_if_needed(config) -> None:
         return
     gpus = _detect_gpus()
     if len(gpus) <= 1:
-        # Single GPU — auto-configure silently
+        # Single GPU, auto-configure silently
         if gpus:
             _apply_gpu(config, gpus[0])
         config.set('first_run_done', True)

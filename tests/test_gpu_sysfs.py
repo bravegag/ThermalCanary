@@ -1,7 +1,7 @@
 """Tests for thermalcanary._gpu_sysfs._SysfsGpuReader.
 
 We exercise via AmdGpuReader (concrete subclass) because the base class has
-empty _HWMON_NAMES and _SYSFS_ENV — the interesting mutations live in paths
+empty _HWMON_NAMES and _SYSFS_ENV, the interesting mutations live in paths
 that subclass values activate.
 """
 import os
@@ -28,7 +28,7 @@ def _make_device(tmp_path: Path, *, hwmon_name: str = 'amdgpu',
 
 
 # ---------------------------------------------------------------------------
-# __init__ — root selection
+# __init__, root selection
 # ---------------------------------------------------------------------------
 
 def test_init_uses_sysfs_root_param(tmp_path):
@@ -56,7 +56,7 @@ def test_init_falls_back_to_sys_class_drm_without_test_flag(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# _find_hwmon — hwmon selection
+# _find_hwmon, hwmon selection
 # ---------------------------------------------------------------------------
 
 def test_find_hwmon_returns_none_when_hwmon_dir_missing(tmp_path):

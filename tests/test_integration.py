@@ -49,7 +49,7 @@ def test_sensor_reading_flows_to_gauge_targets(tmp_config, qtbot):
     qtbot.addWidget(main)
 
     qtbot.waitSignal(main._worker.reading, timeout=2000)
-    # _on_reading runs via QueuedConnection in main thread — poll until gauge updates
+    # _on_reading runs via QueuedConnection in main thread, poll until gauge updates
     qtbot.waitUntil(lambda: main.g_cpu_t._target > 0, timeout=2000)
 
     assert main.g_cpu_t._target == pytest.approx(62.0, abs=1.0)

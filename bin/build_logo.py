@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate assets/logo.png — horizontal lockup: canary icon + "Thermal Canary" wordmark."""
+"""Generate assets/logo.png, horizontal lockup: canary icon + "Thermal Canary" wordmark."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 

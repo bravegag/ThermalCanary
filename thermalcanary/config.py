@@ -75,11 +75,11 @@ class Config(QObject):
             return
 
         # UUID wins; index is the auto-migration fallback. The favorite
-        # (default_screen_*) is READ-ONLY here — only `_save_default_monitor`
+        # (default_screen_*) is READ-ONLY here, only `_save_default_monitor`
         # in the sidebar writes it. If the favorite monitor is currently
         # absent (DPMS power-off, cable unplug, mid-wake transient), we
         # place the session on a temporary screen WITHOUT clobbering the
-        # saved favorite — so the window returns home when it reappears.
+        # saved favorite, so the window returns home when it reappears.
         resolved = find_index_by_uuid(screens, self.get('default_screen_uuid'))
 
         # One-shot migration for old configs that have an int index but no uuid:
@@ -91,7 +91,7 @@ class Config(QObject):
                 self.set('default_screen_uuid', screen_uuid(screens[resolved]))
 
         # Temporary fallback: the favorite is unreachable right now. Park on
-        # screen 0 for this session only — do NOT touch the default_* keys.
+        # screen 0 for this session only, do NOT touch the default_* keys.
         if resolved is None:
             resolved = 0
 
@@ -121,14 +121,14 @@ class Config(QObject):
                     continue
                 validator = _VALIDATORS.get(k)
                 if validator and not validator(v):
-                    print(f'[Thermal Canary] Config: invalid value for {k!r}: {str(v)[:40]!r} — using default',
+                    print(f'[Thermal Canary] Config: invalid value for {k!r}: {str(v)[:40]!r}, using default',
                           file=sys.stderr)
                     continue
                 self._data[k] = v
         except FileNotFoundError:
-            print(f'[Thermal Canary] No config at {self._path} — using defaults', file=sys.stderr)
+            print(f'[Thermal Canary] No config at {self._path}, using defaults', file=sys.stderr)
         except yaml.YAMLError:
-            print(f'[Thermal Canary] Config parse error — using defaults', file=sys.stderr)
+            print(f'[Thermal Canary] Config parse error, using defaults', file=sys.stderr)
 
     def _write(self):
         try:

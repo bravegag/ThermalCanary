@@ -1,4 +1,4 @@
-"""Second batch of app.py coverage tests — widget lifecycle methods."""
+"""Second batch of app.py coverage tests, widget lifecycle methods."""
 import subprocess
 from unittest.mock import MagicMock, patch
 
@@ -20,7 +20,7 @@ def _bare_tc():
 
 
 # ---------------------------------------------------------------------------
-# GaugeArea.paintEvent — via QPainter mock so no real display needed
+# GaugeArea.paintEvent, via QPainter mock so no real display needed
 # ---------------------------------------------------------------------------
 
 def test_gauge_area_paint_event_via_mock(mocker, tmp_config, qtbot):
@@ -64,7 +64,7 @@ def test_thermalcanary_paint_event_fills_rect(mocker, tmp_config):
 
 
 # ---------------------------------------------------------------------------
-# _on_screens_changed — starts the settle timer (line 337)
+# _on_screens_changed, starts the settle timer (line 337)
 # ---------------------------------------------------------------------------
 
 def test_on_screens_changed_starts_settle_timer():
