@@ -1,4 +1,6 @@
 """Tests for thermalcanary._setup (desktop-integration installer)."""
+import errno
+import os
 import sys
 from pathlib import Path
 from unittest.mock import MagicMock, patch, call
@@ -182,7 +184,7 @@ def test_sync_appimage_link_noop_without_appimage(tmp_path, mocker):
     assert not (tmp_path / '.local/share/thermalcanary').exists()
 
 
-def test_sync_appimage_link_creates_and_refreshes_symlink(tmp_path, mocker, monkeypatch):
+def test_sync_appimage_link_creates_and_refreshes_stable_file(tmp_path, mocker, monkeypatch):
     mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
     image_v1 = tmp_path / 'ThermalCanary-1.0.0.AppImage'
     image_v1.write_text('v1')
@@ -191,17 +193,138 @@ def test_sync_appimage_link_creates_and_refreshes_symlink(tmp_path, mocker, monk
     sync_appimage_link()
 
     link = _stable_link()
-    assert link.is_symlink()
-    assert link.resolve() == image_v1.resolve()
+    assert link.is_file() and not link.is_symlink()
+    assert link.read_text() == 'v1'
+    assert os.access(link, os.X_OK)
 
-    # Rebuilt/renamed image on a later launch, symlink self-heals.
+    # Rebuilt/renamed image on a later launch, the stable file self-heals.
     image_v2 = tmp_path / 'ThermalCanary-2.0.0.AppImage'
     image_v2.write_text('v2')
     monkeypatch.setenv('APPIMAGE', str(image_v2))
 
     sync_appimage_link()
 
-    assert link.resolve() == image_v2.resolve()
+    assert link.is_file() and not link.is_symlink()
+    assert link.read_text() == 'v2'
+
+
+def test_stable_file_survives_deleting_the_versioned_image(tmp_path, mocker, monkeypatch):
+    mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
+    image = tmp_path / 'ThermalCanary-1.0.0.AppImage'
+    image.write_text('v1')
+    monkeypatch.setenv('APPIMAGE', str(image))
+    sync_appimage_link()
+
+    image.unlink()
+
+    link = _stable_link()
+    assert link.exists() and os.access(link, os.X_OK)
+    assert link.read_text() == 'v1'
+
+
+def test_hardlink_failure_falls_back_to_copy(tmp_path, mocker, monkeypatch):
+    mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
+    mocker.patch('thermalcanary._setup.os.link',
+                 side_effect=OSError(errno.EXDEV, 'cross-device'))
+    image = tmp_path / 'ThermalCanary-1.0.0.AppImage'
+    image.write_text('cross-device')
+    monkeypatch.setenv('APPIMAGE', str(image))
+
+    sync_appimage_link()
+
+    link = _stable_link()
+    assert link.is_file() and not link.is_symlink()
+    assert link.read_text() == 'cross-device'
+    assert link.stat().st_ino != image.stat().st_ino
+
+
+def test_dangling_symlink_is_replaced_by_regular_file(tmp_path, mocker, monkeypatch):
+    mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
+    image = tmp_path / 'ThermalCanary-2.0.0.AppImage'
+    image.write_text('new')
+    monkeypatch.setenv('APPIMAGE', str(image))
+    link = _stable_link()
+    link.parent.mkdir(parents=True)
+    phantom = tmp_path / 'deleted-old.AppImage'
+    link.symlink_to(phantom)
+
+    sync_appimage_link()
+
+    assert link.is_file() and not link.is_symlink()
+    assert link.read_text() == 'new'
+    assert not phantom.exists()
+
+
+def test_symlink_already_pointing_at_running_image_is_converted(tmp_path, mocker, monkeypatch):
+    mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
+    image = tmp_path / 'ThermalCanary-2.0.0.AppImage'
+    image.write_text('running')
+    monkeypatch.setenv('APPIMAGE', str(image))
+    link = _stable_link()
+    link.parent.mkdir(parents=True)
+    link.symlink_to(image)
+
+    sync_appimage_link()
+
+    assert link.is_file() and not link.is_symlink()
+    image.unlink()
+    assert link.read_text() == 'running'
+
+
+def test_symlink_to_older_live_image_is_replaced_without_touching_it(tmp_path, mocker, monkeypatch):
+    mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
+    old = tmp_path / 'ThermalCanary-1.0.0.AppImage'
+    old.write_text('old')
+    new = tmp_path / 'ThermalCanary-2.0.0.AppImage'
+    new.write_text('new')
+    monkeypatch.setenv('APPIMAGE', str(new))
+    link = _stable_link()
+    link.parent.mkdir(parents=True)
+    link.symlink_to(old)
+
+    sync_appimage_link()
+
+    assert link.is_file() and not link.is_symlink()
+    assert link.read_text() == 'new'
+    assert old.read_text() == 'old'
+
+
+def test_launching_from_stable_file_is_noop(tmp_path, mocker, monkeypatch):
+    mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
+    image = tmp_path / 'ThermalCanary-1.0.0.AppImage'
+    image.write_text('stable')
+    monkeypatch.setenv('APPIMAGE', str(image))
+    sync_appimage_link()
+    link = _stable_link()
+    inode = link.stat().st_ino
+
+    monkeypatch.setenv('APPIMAGE', str(link))
+    sync_appimage_link()
+
+    assert link.is_file() and link.stat().st_ino == inode
+    assert link.read_text() == 'stable'
+
+
+def test_failed_refresh_keeps_previous_stable_file_and_leaves_no_temp(tmp_path, mocker, monkeypatch):
+    mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
+    image_v1 = tmp_path / 'ThermalCanary-1.0.0.AppImage'
+    image_v1.write_text('first')
+    monkeypatch.setenv('APPIMAGE', str(image_v1))
+    sync_appimage_link()
+    link = _stable_link()
+
+    image_v2 = tmp_path / 'ThermalCanary-2.0.0.AppImage'
+    image_v2.write_text('second')
+    monkeypatch.setenv('APPIMAGE', str(image_v2))
+    mocker.patch('thermalcanary._setup.os.link',
+                 side_effect=OSError(errno.EXDEV, 'cross-device'))
+    mocker.patch('thermalcanary._setup.shutil.copy2',
+                 side_effect=OSError(errno.EIO, 'disk read error'))
+
+    sync_appimage_link()  # the OSError is swallowed by the caller contract
+
+    assert link.read_text() == 'first'
+    assert [p.name for p in link.parent.iterdir()] == [link.name]
 
 
 def test_install_wires_appimage_exec_and_link(tmp_path, mocker, monkeypatch):
@@ -222,7 +345,7 @@ def test_install_wires_appimage_exec_and_link(tmp_path, mocker, monkeypatch):
     _install()
 
     link = _stable_link()
-    assert link.resolve() == image.resolve()
+    assert link.is_file() and link.read_text() == 'v1'
 
     apps = tmp_path / '.local/share/applications/thermalcanary.desktop'
     autostart = tmp_path / '.config/autostart/thermalcanary.desktop'
@@ -230,7 +353,7 @@ def test_install_wires_appimage_exec_and_link(tmp_path, mocker, monkeypatch):
     assert f'"{link}"' in autostart.read_text()
 
 
-def test_uninstall_removes_stable_symlink(tmp_path, mocker, monkeypatch):
+def test_uninstall_removes_stable_file(tmp_path, mocker, monkeypatch):
     mocker.patch('thermalcanary._setup.Path.home', return_value=tmp_path)
     mocker.patch('thermalcanary._setup.subprocess.run')
 
@@ -239,7 +362,7 @@ def test_uninstall_removes_stable_symlink(tmp_path, mocker, monkeypatch):
     monkeypatch.setenv('APPIMAGE', str(image))
     sync_appimage_link()
     link = _stable_link()
-    assert link.is_symlink()
+    assert link.is_file()
 
     _uninstall()
 

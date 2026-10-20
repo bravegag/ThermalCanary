@@ -10,10 +10,16 @@ When running as a packaged AppImage ($APPIMAGE set by the AppImage runtime),
 Exec= never points at the versioned image directly, each build ships a new
 filename and users move images around, so a path captured at install-time
 would rot the moment the image is rebuilt, renamed, or relocated. Instead
-Exec= points at a STABLE symlink (~/.local/share/thermalcanary/ThermalCanary
-.AppImage) that sync_appimage_link() re-points at the current $APPIMAGE on
+Exec= points at a STABLE file (~/.local/share/thermalcanary/ThermalCanary
+.AppImage) that sync_appimage_link() refreshes from the current $APPIMAGE on
 every launch, a rebuilt/renamed/moved image self-heals without the user
 re-running setup.
+
+The stable file is an app-owned hardlink (or copy) of the running image, NOT
+a symlink: a symlink dangled whenever the versioned image was deleted before
+the new one was launched (the usual "download the update, delete the old
+file" flow), and the autostart entry and app-grid icon then silently
+launched nothing.
 """
 
 import importlib.resources
@@ -80,13 +86,39 @@ X-GNOME-Autostart-enabled=true
 
 
 def _refresh_appimage_link(target: str) -> None:
-    """Point the stable symlink at `target` (the current AppImage), replacing
-    any existing link/file. Raises OSError on failure for the caller to catch."""
-    link = _stable_link()
-    link.parent.mkdir(parents=True, exist_ok=True)
-    if link.is_symlink() or link.exists():
-        link.unlink()
-    link.symlink_to(target)
+    """Make the stable file a hardlink of `target` (the current AppImage),
+    falling back to a mode-preserving copy when hardlinking is not possible
+    (cross-device, filesystem forbids it).
+
+    Atomic: link or copy into a temp name in the same directory, then
+    os.replace onto the stable path, so the stable path is never missing
+    during an update and an older symlink left by a previous version is
+    replaced without being followed. A legacy symlink is ALWAYS replaced,
+    even when it already points at `target`: samefile() follows links, and
+    leaving the symlink would break the launcher the day the versioned image
+    is deleted. Raises OSError on failure for the caller to catch; any
+    existing stable file is left untouched and the temp file is cleaned up."""
+    stable = _stable_link()
+    stable.parent.mkdir(parents=True, exist_ok=True)
+    # Launching from the stable file itself (or any hardlink of it): nothing
+    # to refresh, and never clobber the file we are running from.
+    try:
+        if not stable.is_symlink() and os.path.samefile(target, str(stable)):
+            return
+    except OSError:
+        pass  # stable path missing or dangling: proceed with the swap
+    tmp = stable.with_name(f"{stable.name}.tmp.{os.getpid()}")
+    tmp.unlink(missing_ok=True)
+    try:
+        try:
+            os.link(target, tmp)
+        except OSError:
+            shutil.copy2(target, tmp)
+        os.chmod(tmp, os.stat(tmp).st_mode | 0o111)
+        os.replace(tmp, stable)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def sync_appimage_link() -> None:
