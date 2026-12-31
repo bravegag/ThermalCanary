@@ -96,3 +96,27 @@ def test_reset_keeps_panel_and_favourite(panel, tmp_config, mocker, default):
     panel._sidebar._reset()
     assert panel._gauge_area.layout().count() == 3
     assert tmp_config.get('default_screen_index') == default
+
+
+@pytest.mark.parametrize('width,height', [(720, 1280), (480, 800), (600, 1024), (1280, 720)])
+def test_large_readings_fill_rows_without_clipping(panel, qtbot, width, height):
+    panel.resize(width, height)
+    qtbot.waitUntil(lambda: abs(panel.g_cpu_t.width() - (width // 3 if width > height else width)) < 2)
+    panel.g_cpu_t.set_sample(100)
+    panel._on_coolant(38.5)
+    panel.g_cpu_u.set_sample(100)
+    for gauge in panel._gauges:
+        gauge._blink_on = False  # Suppress the colored arc for pixel measurements.
+        image = gauge.grab().toImage()
+        w, h = image.width(), image.height()
+        expected = gauge._color_for(gauge._cur / gauge.hi).name()
+        # The middle band excludes both the label and unit.
+        size = min(w, h)
+        ink = [(x, y) for x in range(0, w, 3)
+               for y in range(int(h/2 - size*.25), int(h/2 + size*.25), 3)
+               if image.pixelColor(x, y).name() == expected]
+        xs, ys = zip(*ink)
+        assert max(xs) - min(xs) > .60*w
+        assert max(ys) - min(ys) > (.35 if w > h else .29) * size
+        assert min(xs) > .06*w and max(xs) < .94*w
+        assert min(ys) > h/2 - .24*size and max(ys) < h/2 + .24*size

@@ -1,7 +1,8 @@
 import math
+from functools import lru_cache
 from PyQt6.QtWidgets import QWidget, QSizePolicy
 from PyQt6.QtCore import Qt, QTimer, QRectF, QPointF
-from PyQt6.QtGui import QPainter, QColor, QPen, QFont
+from PyQt6.QtGui import QPainter, QColor, QPen, QFont, QPainterPath
 from thermalcanary.config import Config
 
 ANIM_FPS = 60
@@ -156,108 +157,82 @@ class Gauge(QWidget):
             self._blink_frame = 0
             self.update()
 
-    def _paint_unavailable(self, p: QPainter, cx: float, cy: float,
-                           r: float, rect: QRectF, cfg):
-        dim = QColor('#2e2a48')
-        p.setPen(QPen(dim, self._TRACK, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        p.drawArc(rect, int(self._START * 16), int(-self._SPAN * 16))
-        self._draw_ticks(p, cx, cy, r)
-        ir    = r - self._ARC - 8
-        irect = QRectF(cx - ir, cy - ir, ir * 2, ir * 2)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor(cfg.get('inner_color')))
-        p.drawEllipse(irect)
-        vfont = QFont('Roboto Mono', max(12, int(ir * 0.40)), QFont.Weight.Bold)
-        p.setFont(vfont)
-        p.setPen(QColor('#b3b1ce'))
-        p.drawText(QRectF(cx - ir, cy - ir * 0.62, ir * 2, ir * 0.58),
-                   Qt.AlignmentFlag.AlignCenter, '—')
-        tfont = QFont('Inter', max(8, int(ir * 0.16)), QFont.Weight.Bold)
-        tfont.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.5)
-        p.setFont(tfont)
-        p.setPen(QColor('#b3b1ce'))
-        p.drawText(QRectF(cx - ir, cy + ir * 0.40, ir * 2, ir * 0.40),
-                   Qt.AlignmentFlag.AlignCenter, self.title.upper())
+    @staticmethod
+    @lru_cache(maxsize=128)
+    def _outline(text):
+        # Reuse glyphs during arc animations, independently of color and size.
+        font = QFont('DejaVu Sans', -1, QFont.Weight.Black)
+        font.setPixelSize(160)
+        path = QPainterPath()
+        path.addText(0, 0, font, text)
+        return path, path.boundingRect()
+
+    @staticmethod
+    def _text(p, text, box, color, max_stretch=1.0):
+        # Fit the actual ink, independent of font bearings and desktop DPI.
+        path, bounds = Gauge._outline(text)
+        if bounds.isEmpty():
+            return
+        sy = box.height() / bounds.height()
+        sx = min(max_stretch * sy, box.width() / bounds.width())
+        sy = min(sy, sx * 1.25)
+        p.save()
+        p.translate(box.center())
+        p.scale(sx, sy)
+        p.translate(-bounds.center())
+        p.fillPath(path, color)
+        p.restore()
 
     def paintEvent(self, _event):
         cfg = self._config
+        w, h = self.width(), self.height()
+        # Expand into the unused sides of portrait rows. Cap the aspect
+        # ratio so a very wide desktop still has recognisable gauges.
+        pad = self._ARC / 2 + 2
+        height = min(w, h) - 2 * pad
+        width = min(w - 2 * pad, height * 1.72)
+        if height <= 0:
+            return
+        cx, cy = w / 2, h / 2
+        rect = QRectF(cx - width/2, cy - height/2, width, height)
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        w, h  = self.width(), self.height()
-        pad   = self._ARC / 2 + 2
-        diam  = min(w, h) - pad * 2
-        if diam <= 0:
-            return
-        r     = diam / 2
-        cx    = w / 2
-        cy    = h / 2
-        rect  = QRectF(cx - r, cy - r, diam, diam)
-
-        if self._unavailable:
-            self._paint_unavailable(p, cx, cy, r, rect, cfg)
-            p.end()
-            return
-
-        span  = (self.hi - self.lo) or 1.0
-        ratio = max(0.0, min(1.0, (self._cur - self.lo) / span))
-        col   = self._color_for(ratio)
-
         p.setPen(QPen(QColor(cfg.get('track_color')), self._TRACK,
                       Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         p.drawArc(rect, int(self._START * 16), int(-self._SPAN * 16))
+        self._draw_ticks(p, cx, cy, width/2, height/2)
 
-        self._draw_ticks(p, cx, cy, r)
+        ratio = max(0.0, min(1.0, (self._cur - self.lo) / ((self.hi - self.lo) or 1.0)))
+        col = self._color_for(ratio)
+        if not self._unavailable and ratio > 0.01 and self._blink_on:
+            glow = QColor(col)
+            glow.setAlpha(40)
+            for color, size in ((glow, self._GLOW), (col, self._ARC)):
+                p.setPen(QPen(color, size, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+                p.drawArc(rect, int(self._START * 16), int(-ratio * self._SPAN * 16))
 
-        if ratio > 0.01 and self._blink_on:
-            gc = QColor(col)
-            gc.setAlpha(40)
-            p.setPen(QPen(gc, self._GLOW, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(rect, int(self._START * 16), int(-ratio * self._SPAN * 16))
-
-        if ratio > 0.01 and self._blink_on:
-            p.setPen(QPen(col, self._ARC, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawArc(rect, int(self._START * 16), int(-ratio * self._SPAN * 16))
-
-        ir    = r - self._ARC - 8
-        irect = QRectF(cx - ir, cy - ir, ir * 2, ir * 2)
+        inset = min(self._ARC + 3, height * .09)
+        inner = rect.adjusted(inset, inset, -inset, -inset)
         p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor(cfg.get('inner_color')))
-        p.drawEllipse(irect)
-
-        # Use pixels so high-DPI display scaling cannot clip 100%.
-        p.setPen(QColor('#ffffff'))
-        label = QFont('Inter', -1, QFont.Weight.Bold)
-        label.setPixelSize(max(8, int(ir * .18)))
-        p.setFont(label)
-        p.drawText(QRectF(cx-ir, cy-ir*.81, 2*ir, ir*.38),
-                   Qt.AlignmentFlag.AlignCenter, self.title.upper())
-        value = QFont('Roboto Mono', -1, QFont.Weight.Bold)
-        value.setPixelSize(max(12, int(ir * .82)))
-        p.setFont(value)
-        width = p.fontMetrics().horizontalAdvance('88.8' if self.decimals else '888')
-        if width > 1.85 * ir:
-            value.setPixelSize(max(10, int(value.pixelSize() * 1.85 * ir / width)))
-            p.setFont(value)
-        p.setPen(col)
-        p.drawText(QRectF(cx-ir, cy-ir*.52, 2*ir, ir*1.08),
-                   Qt.AlignmentFlag.AlignCenter, f'{self._cur:.{self.decimals}f}')
-        label.setPixelSize(max(9, int(ir * .28)))
-        p.setFont(label)
-        p.drawText(QRectF(cx-ir, cy+ir*.45, 2*ir, ir*.47),
-                   Qt.AlignmentFlag.AlignCenter, self.unit)
+        p.drawEllipse(inner)
+        iw, ih = inner.width(), inner.height()
+        self._text(p, self.title.upper(),
+                   QRectF(cx-iw*.30, cy-ih*.397, iw*.60, ih*.102), QColor('#ffffff'))
+        if self._unavailable:
+            self._text(p, '—', QRectF(cx-iw*.19, cy-ih*.05, iw*.38, ih*.10),
+                       QColor('#b3b1ce'))
+        else:
+            self._text(p, f'{self._cur:.{self.decimals}f}',
+                       QRectF(cx-iw*.429, cy-ih*.232, iw*.858, ih*.464), col, 1.24)
+            self._text(p, self.unit,
+                       QRectF(cx-iw*.21, cy+ih*.309, iw*.42, ih*.152), col, 1.06)
         p.end()
 
-    def _draw_ticks(self, p: QPainter, cx: float, cy: float, r: float):
-        outer = r - 2
-        inner = r - 11
+    def _draw_ticks(self, p: QPainter, cx: float, cy: float, rx: float, ry: float):
         p.setPen(QPen(QColor(self._config.get('tick_color')), 1.5))
         for i in range(self._NTICKS + 1):
-            frac = i / self._NTICKS
-            deg  = self._START - frac * self._SPAN
-            rad  = math.radians(deg)
+            rad = math.radians(self._START - i * self._SPAN / self._NTICKS)
             ca, sa = math.cos(rad), math.sin(rad)
-            p.drawLine(
-                QPointF(cx + outer * ca, cy - outer * sa),
-                QPointF(cx + inner * ca, cy - inner * sa),
-            )
+            p.drawLine(QPointF(cx + (rx - 2) * ca, cy - (ry - 2) * sa),
+                       QPointF(cx + (rx - 12) * ca, cy - (ry - 12) * sa))

@@ -181,7 +181,7 @@ class GaugeArea(QWidget):
         self._config = config
 
         self._box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
-        self._box.setContentsMargins(5, 5, 5, 5)
+        self._box.setContentsMargins(0, 0, 0, 0)
         self._box.setSpacing(0)
 
     def resizeEvent(self, event):
