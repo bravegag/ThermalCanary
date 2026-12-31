@@ -586,15 +586,14 @@ class SettingsSidebar(QWidget):
 
         cfg = self._config
         # Preserve user's saved default monitor, reset everything else
-        saved_default = cfg.get('default_screen_index')
         for k, v in DEFAULTS.items():
-            cfg.set(k, v)
-        cfg.set('default_screen_index', saved_default)
-        cfg.set('screen_index', saved_default)
+            if k not in ('default_screen_index', 'default_screen_uuid', 'screen_index', 'screen_uuid'):
+                cfg.set(k, v)
+        cfg.clamp_screen_indices(self._current_screens())
         self._poll_spin.setValue(DEFAULTS['poll_ms'])
         self._smooth_spin.setValue(DEFAULTS['smooth_n'])
         for key, btn in self._color_btns.items():
             btn.set_color(DEFAULTS[key])
-        idx = min(saved_default, self._screen_combo.count() - 1)
+        idx = min(cfg.get('screen_index'), self._screen_combo.count() - 1)
         self._screen_combo.setCurrentIndex(idx)
         self._refresh_combo_items()

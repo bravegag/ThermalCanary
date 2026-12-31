@@ -116,6 +116,7 @@ class Config(QObject):
         try:
             with open(self._path) as f:
                 loaded = yaml.safe_load(f) or {}
+            # Old layout keys (gauge_count and gauge_order) are intentionally ignored.
             for k, v in loaded.items():
                 if k not in DEFAULTS:
                     continue

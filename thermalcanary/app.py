@@ -2,15 +2,16 @@ import os
 import sys
 from pathlib import Path
 
-from PyQt6.QtWidgets import (QApplication, QWidget, QGridLayout, QHBoxLayout, QVBoxLayout,
+from PyQt6.QtWidgets import (QApplication, QWidget, QBoxLayout, QHBoxLayout, QVBoxLayout,
                              QToolButton, QDialog, QLabel, QPushButton, QLayout)
 from PyQt6.QtCore import (Qt, QTimer, QThread, QPropertyAnimation, QEasingCurve,
-                           QMetaObject, Q_ARG, QRectF, QRect, QEvent)
-from PyQt6.QtGui import QPainter, QColor, QPen, QFont, QIcon, QShortcut, QKeySequence, QGuiApplication
+                           QMetaObject, Q_ARG, QRect, QEvent)
+from PyQt6.QtGui import QPainter, QColor, QIcon, QShortcut, QKeySequence, QGuiApplication
 
 from thermalcanary.config import Config
 from thermalcanary.sensor import SensorWorker
-from thermalcanary.gauge import Gauge, TEMP_WARM, TEMP_HOT, TEMP_CRIT
+from thermalcanary.gauge import (Gauge, TEMP_WARM, TEMP_HOT, TEMP_CRIT,
+                                 CPU_TEMP_COLORS, COOLANT_COLORS, CPU_LOAD_COLORS)
 from thermalcanary.settings import SettingsSidebar, SIDEBAR_W
 from thermalcanary.tray import TrayController
 
@@ -63,7 +64,7 @@ class AboutDialog(QDialog):
 
         desc = QLabel(
             'Linux hardware monitor for dedicated display panels.\n'
-            'CPU temp · CPU usage · RAM · GPU temp · GPU fan · GPU VRAM')
+            'CPU temperature · Coolant temperature · CPU load')
         desc.setStyleSheet('color:#aaaacc; font-family:Inter; font-size:12px;')
         desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         desc.setWordWrap(True)
@@ -179,34 +180,22 @@ class GaugeArea(QWidget):
         super().__init__(parent)
         self._config = config
 
+        self._box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self._box.setContentsMargins(5, 5, 5, 5)
+        self._box.setSpacing(0)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        size = event.size()
+        direction = (QBoxLayout.Direction.LeftToRight if size.width() > size.height()
+                     else QBoxLayout.Direction.TopToBottom)
+        if self._box.direction() != direction:
+            self._box.setDirection(direction)
+
     def paintEvent(self, _event):
-        cfg = self._config
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillRect(self.rect(), QColor(cfg.get('bg_color')))
-
-        h   = self.height()
-        mid = h // 2
-        PAD = 16
-
-        lf = QFont('Inter', 15, QFont.Weight.Black)
-        lf.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 6)
-        p.setFont(lf)
-
-        label_col = _contrast_color(cfg.get('bg_color'))
-        accent = QColor(label_col)
-        accent.setAlpha(40)
-
-        for y, label in ((10, 'CPU'), (mid + 10, 'GPU')):
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(accent)
-            p.drawRoundedRect(QRectF(PAD, y, 4, 28), 2, 2)
-            p.setPen(QPen(label_col, 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawLine(PAD, y, PAD, y + 28)
-            p.setPen(label_col)
-            p.drawText(QRectF(PAD + 14, y - 2, 120, 32),
-                       Qt.AlignmentFlag.AlignVCenter, label)
-        p.end()
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor(self._config.get('bg_color')))
+        painter.end()
 
 
 class ThermalCanary(QWidget):
@@ -237,37 +226,26 @@ class ThermalCanary(QWidget):
         outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
 
         self._gauge_area = GaugeArea(config)
-        gauge_area = self._gauge_area
-        grid = QGridLayout(gauge_area)
-        grid.setSpacing(8)
-        grid.setContentsMargins(16, 16, 16, 16)
-        for c in range(3): grid.setColumnStretch(c, 1)
-        for r in range(2): grid.setRowStretch(r, 1)
 
-        self.g_cpu_t = Gauge('CPU Temp',  '°C', 0, 100, '#ff4060', config, warn=TEMP_WARM, crit=TEMP_HOT, blink_above=TEMP_CRIT)
-        self.g_cpu_u = Gauge('CPU Usage',  '%',  0, 100, '#39ff14', config, warn=85, crit=95)
-        self.g_mem   = Gauge('RAM Usage',  '%',  0, 100, '#a855f7', config, warn=80, crit=92)
-        self.g_gpu_t = Gauge('GPU Temp',  '°C', 0, 100, '#ff7020', config, warn=TEMP_WARM, crit=TEMP_HOT, blink_above=TEMP_CRIT)
-        self.g_fan   = Gauge('GPU Fan',    '%',  0, 100, '#00c8ff', config, decimals=0)
-        self.g_vram  = Gauge('GPU VRAM',   '%',  0, 100, '#00e5cc', config, warn=80, crit=95)
-        self._gauges = [self.g_cpu_t, self.g_cpu_u, self.g_mem,
-                        self.g_gpu_t, self.g_fan,   self.g_vram]
-
-        grid.addWidget(self.g_cpu_t, 0, 0)
-        grid.addWidget(self.g_cpu_u, 0, 1)
-        grid.addWidget(self.g_mem,   0, 2)
-        grid.addWidget(self.g_gpu_t, 1, 0)
-        grid.addWidget(self.g_fan,   1, 1)
-        grid.addWidget(self.g_vram,  1, 2)
-
-        outer.addWidget(gauge_area, stretch=1)
+        self.g_cpu_t = Gauge('CPU Temp', '°C', 0, 100, '#ff4060', config,
+                             warn=TEMP_WARM, crit=TEMP_HOT, blink_above=TEMP_CRIT,
+                             large_colors=CPU_TEMP_COLORS)
+        self.g_cpu_u = Gauge('CPU Load', '%', 0, 100, '#39ff14', config,
+                             warn=85, crit=95, large_colors=CPU_LOAD_COLORS)
+        self.g_coolant = Gauge('Coolant', '°C', 0, 60, '#00c8ff', config,
+                               decimals=1, large_colors=COOLANT_COLORS)
+        self.g_coolant.set_unavailable(True)
+        self._gauges = [self.g_cpu_t, self.g_coolant, self.g_cpu_u]
+        for gauge in self._gauges:
+            self._gauge_area.layout().addWidget(gauge, 1)
+        outer.addWidget(self._gauge_area, stretch=1)
 
         self._thread = QThread(self)
         self._worker = SensorWorker(config)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.start)
         self._worker.reading.connect(self._on_reading)
-        self._worker.gpu_ready.connect(self._on_gpu_ready)
+        self._worker.coolant.connect(self._on_coolant)
         self._thread.start()
 
         # Sidebar is an overlay, NOT in the layout, so its minimumSizeHint
@@ -403,13 +381,6 @@ class ThermalCanary(QWidget):
             self._sidebar.hide()
             self._sidebar.setGeometry(self.width(), 0, 0, self.height())
 
-    def _on_gpu_ready(self, found: bool, fan_label: str):
-        if not found:
-            for g in (self.g_gpu_t, self.g_fan, self.g_vram):
-                g.set_unavailable(True)
-        elif fan_label != 'GPU Fan':
-            self.g_fan.set_label(fan_label)
-
     def _show_about(self):
         dlg = AboutDialog(self)
         dlg.adjustSize()
@@ -439,13 +410,14 @@ class ThermalCanary(QWidget):
         else:
             self._sidebar.setGeometry(self.width(), 0, 0, self.height())
 
+    def _on_coolant(self, temperature):
+        self.g_coolant.set_unavailable(temperature is None)
+        if temperature is not None:
+            self.g_coolant.set_sample(temperature)
+
     def _on_reading(self, cpu_t, gpu_t, gpu_f, cpu_u, mem, gpu_vram):
         self.g_cpu_t.set_value(cpu_t)
-        self.g_gpu_t.set_value(gpu_t)
-        self.g_fan.set_value(gpu_f)
         self.g_cpu_u.set_value(cpu_u)
-        self.g_mem.set_value(mem)
-        self.g_vram.set_value(gpu_vram)
         if PRO:
             self._sidebar.push_reading(cpu_t, gpu_t, cpu_u, mem, gpu_vram)
 

@@ -13,6 +13,16 @@ TEMP_CRIT = 90   # °C, bright red + blink
 
 
 
+# Display accents only, in the gauge's native units. Keep high utilization
+# distinct from high temperature. Alert and blink thresholds are independent.
+CPU_TEMP_COLORS = ((30, '#43d8ff'), (50, '#53ef9e'), (70, '#ffdc59'),
+                   (82, '#ff9a43'), (95, '#ff5168'))
+COOLANT_COLORS = ((30, '#43d8ff'), (38, '#53ef9e'), (42, '#ffdc59'),
+                  (45, '#ff9a43'), (50, '#ff5168'))
+CPU_LOAD_COLORS = ((0, '#4fe9d6'), (40, '#49c7ff'), (75, '#a59aff'),
+                   (100, '#ea88ff'))
+
+
 _DEFAULT_GRADIENT = [
     (0.00, QColor('#00aaff')),
     (0.25, QColor('#39ff14')),
@@ -48,7 +58,8 @@ class Gauge(QWidget):
     def __init__(self, title: str, unit: str, lo: float, hi: float,
                  color: str, config: Config, warn: float | None = None,
                  crit: float | None = None, decimals: int = 0,
-                 blink_above: float | None = None):
+                 blink_above: float | None = None,
+                 large_colors: tuple[tuple[float, str], ...] = ()):
         super().__init__()
         self.title       = title
         self.unit        = unit
@@ -66,6 +77,8 @@ class Gauge(QWidget):
         self._blink_frame = 0
         self._unavailable = False
         self._gradient_stops = self._build_stops()
+        span = (hi - lo) or 1.0
+        self._large_stops = [((v - lo) / span, QColor(color)) for v, color in large_colors]
 
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setMinimumSize(140, 140)
@@ -92,6 +105,8 @@ class Gauge(QWidget):
     def _color_for(self, ratio: float) -> QColor:
         ratio = max(0.0, min(1.0, ratio))
         stops = self._gradient_stops
+        if self._large_stops:
+            stops = self._large_stops
         if ratio <= stops[0][0]:
             return stops[0][1]
         if ratio >= stops[-1][0]:
@@ -108,6 +123,12 @@ class Gauge(QWidget):
         if self._unavailable:
             return
         self._target = max(self.lo, min(self.hi, float(v)))
+
+    def set_sample(self, value: float):
+        # Preserve the measured value even above the arc maximum. A recovered
+        # coolant reading must never animate up from a stale value or zero.
+        self._cur = self._target = float(value)
+        self.update()
 
     def set_unavailable(self, flag: bool):
         self._unavailable = flag
@@ -148,13 +169,13 @@ class Gauge(QWidget):
         p.drawEllipse(irect)
         vfont = QFont('Roboto Mono', max(12, int(ir * 0.40)), QFont.Weight.Bold)
         p.setFont(vfont)
-        p.setPen(QColor('#3a3555'))
+        p.setPen(QColor('#b3b1ce'))
         p.drawText(QRectF(cx - ir, cy - ir * 0.62, ir * 2, ir * 0.58),
                    Qt.AlignmentFlag.AlignCenter, '—')
         tfont = QFont('Inter', max(8, int(ir * 0.16)), QFont.Weight.Bold)
         tfont.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.5)
         p.setFont(tfont)
-        p.setPen(QColor('#3a3555'))
+        p.setPen(QColor('#b3b1ce'))
         p.drawText(QRectF(cx - ir, cy + ir * 0.40, ir * 2, ir * 0.40),
                    Qt.AlignmentFlag.AlignCenter, self.title.upper())
 
@@ -204,29 +225,27 @@ class Gauge(QWidget):
         p.setBrush(QColor(cfg.get('inner_color')))
         p.drawEllipse(irect)
 
-        vfont = QFont('Roboto Mono', max(12, int(ir * 0.40)), QFont.Weight.Bold)
-        p.setFont(vfont)
-        p.setPen(QColor('#eeeeff'))
-        p.drawText(QRectF(cx - ir, cy - ir * 0.62, ir * 2, ir * 0.58),
-                   Qt.AlignmentFlag.AlignCenter,
-                   f"{self._cur:.{self.decimals}f}")
-
-        ufont = QFont('Inter', max(8, int(ir * 0.18)))
-        ufont.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.5)
-        p.setFont(ufont)
-        uc = QColor(col)
-        uc.setAlpha(220)
-        p.setPen(uc)
-        p.drawText(QRectF(cx - ir, cy + ir * 0.06, ir * 2, ir * 0.32),
-                   Qt.AlignmentFlag.AlignCenter, self.unit)
-
-        tfont = QFont('Inter', max(8, int(ir * 0.16)), QFont.Weight.Bold)
-        tfont.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.5)
-        p.setFont(tfont)
+        # Use pixels so high-DPI display scaling cannot clip 100%.
         p.setPen(QColor('#ffffff'))
-        p.drawText(QRectF(cx - ir, cy + ir * 0.40, ir * 2, ir * 0.40),
+        label = QFont('Inter', -1, QFont.Weight.Bold)
+        label.setPixelSize(max(8, int(ir * .18)))
+        p.setFont(label)
+        p.drawText(QRectF(cx-ir, cy-ir*.81, 2*ir, ir*.38),
                    Qt.AlignmentFlag.AlignCenter, self.title.upper())
-
+        value = QFont('Roboto Mono', -1, QFont.Weight.Bold)
+        value.setPixelSize(max(12, int(ir * .82)))
+        p.setFont(value)
+        width = p.fontMetrics().horizontalAdvance('88.8' if self.decimals else '888')
+        if width > 1.85 * ir:
+            value.setPixelSize(max(10, int(value.pixelSize() * 1.85 * ir / width)))
+            p.setFont(value)
+        p.setPen(col)
+        p.drawText(QRectF(cx-ir, cy-ir*.52, 2*ir, ir*1.08),
+                   Qt.AlignmentFlag.AlignCenter, f'{self._cur:.{self.decimals}f}')
+        label.setPixelSize(max(9, int(ir * .28)))
+        p.setFont(label)
+        p.drawText(QRectF(cx-ir, cy+ir*.45, 2*ir, ir*.47),
+                   Qt.AlignmentFlag.AlignCenter, self.unit)
         p.end()
 
     def _draw_ticks(self, p: QPainter, cx: float, cy: float, r: float):

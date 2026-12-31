@@ -1,16 +1,20 @@
+import time
 import psutil
+from thermalcanary.coolant import read_coolant
 from collections import deque
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal, pyqtSlot
 from thermalcanary.config import Config
 
 
 class SensorWorker(QObject):
+    coolant   = pyqtSignal(object)  # float degrees Celsius or None
     reading   = pyqtSignal(float, float, float, float, float, float)
     gpu_ready = pyqtSignal(bool, str)   # (gpu_found, fan_gauge_label)
 
     def __init__(self, config: Config):
         super().__init__()
         self._config = config
+        self._next_coolant = 0.0
         self._timer: QTimer | None = None
         self._gpu_reader = None
         n = config.get('smooth_n')
@@ -81,6 +85,11 @@ class SensorWorker(QObject):
         gpu_t, gpu_f, gpu_vram = self._gpu_stats()
         mem = psutil.virtual_memory().percent
         self.reading.emit(cpu_t, gpu_t, gpu_f, cpu_u, mem, gpu_vram)
+
+        now = time.monotonic()
+        if now >= self._next_coolant:
+            self._next_coolant = now + 0.9
+            self.coolant.emit(read_coolant())
 
     def _cpu_temp(self) -> float:
         try:
